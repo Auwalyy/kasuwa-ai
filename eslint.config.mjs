@@ -6,7 +6,14 @@ import tseslint from 'typescript-eslint';
 const webFiles = ['apps/web/**/*.{ts,tsx}'];
 
 export default defineConfig(
-  globalIgnores(['**/dist/**', '**/.next/**', '**/next-env.d.ts', '.data/**', '**/coverage/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/.next/**',
+    '**/.next-e2e/**',
+    '**/next-env.d.ts',
+    '.data/**',
+    '**/coverage/**',
+  ]),
   js.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],

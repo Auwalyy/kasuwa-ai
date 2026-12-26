@@ -19,15 +19,17 @@
     "dev:db": "npm run dev:db -w @kasuwa/api",
     "dev:api": "npm run dev -w @kasuwa/api",
     "dev:web": "npm run dev -w @kasuwa/web",
-    "typecheck": "npm run build:packages && npm run typecheck -w @kasuwa/api && npm run typecheck -w @kasuwa/web",
+    "typecheck": "npm run build:packages && npm run typecheck -w @kasuwa/api && npm run typecheck -w @kasuwa/web && tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "npm run build:packages && npm run test -w @kasuwa/api",
+    "test:e2e": "npm run build:packages && playwright test",
     "audit:deps": "npm audit --omit=dev --audit-level=high"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.66.1",
     "eslint": "^9.39.0",
     "eslint-config-next": "^16.5.3",
     "prettier": "^3.10.3",

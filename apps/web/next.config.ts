@@ -21,6 +21,8 @@ const csp = [
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // The end-to-end tests build into their own directory, because API_URL is part of the build.
+  distDir: process.env.NEXT_DIST_DIR ?? '.next',
   turbopack: { root: fileURLToPath(new URL('../..', import.meta.url)) },
   // The browser only talks to this origin, so session cookies stay first-party and CORS stays off.
   rewrites: async () => [{ source: '/api/v1/:path*', destination: `${apiUrl}/api/v1/:path*` }],

@@ -151,7 +151,7 @@ function MemberRow({ member }: { member: MemberDto }) {
           {manageable ? (
             <select
               aria-label={`Role of ${member.name}`}
-              className="border-line bg-surface h-9 rounded-lg border px-2 text-sm"
+              className="border-control bg-surface h-9 rounded-lg border px-2 text-sm"
               value={changeRole.isPending ? changeRole.variables : member.role}
               disabled={changeRole.isPending}
               onChange={(e) => changeRole.mutate(e.target.value as BusinessRole)}

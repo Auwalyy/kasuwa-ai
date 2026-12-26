@@ -2,7 +2,7 @@ import { useId, type ComponentProps, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 const controlClass =
-  'border-line bg-surface aria-invalid:border-danger w-full rounded-lg border px-3 text-base disabled:opacity-60';
+  'border-control bg-surface aria-invalid:border-danger w-full rounded-lg border px-3 text-base disabled:opacity-60';
 
 interface FieldProps {
   label: string;

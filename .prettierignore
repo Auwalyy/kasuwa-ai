@@ -1,6 +1,7 @@
 node_modules
 dist
 .next
+.next-e2e
 .data
 package-lock.json
 next-env.d.ts

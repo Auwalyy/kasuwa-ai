@@ -26,18 +26,21 @@ export function useSession() {
 
 export function useSessionActions() {
   const client = useQueryClient();
+
+  /**
+   * The session is updated in place, because clearing the whole cache would detach the components
+   * that are watching it. Everything else is dropped so that no data survives an account change.
+   */
+  function replace(session: SessionStateDto | null) {
+    setCsrfToken(session?.csrfToken ?? null);
+    void client.cancelQueries({ queryKey: SESSION_KEY });
+    client.setQueryData(SESSION_KEY, session);
+    client.removeQueries({ predicate: ({ queryKey }) => queryKey[0] !== SESSION_KEY[0] });
+  }
+
   return {
-    /** Clears cached data first, so nothing from a previous account stays visible. */
-    start: (session: SessionStateDto) => {
-      client.clear();
-      setCsrfToken(session.csrfToken);
-      client.setQueryData(SESSION_KEY, session);
-    },
-    end: () => {
-      client.clear();
-      setCsrfToken(null);
-      client.setQueryData(SESSION_KEY, null);
-    },
+    start: (session: SessionStateDto) => replace(session),
+    end: () => replace(null),
     refresh: () => client.invalidateQueries({ queryKey: SESSION_KEY }),
   };
 }

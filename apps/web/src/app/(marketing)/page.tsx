@@ -37,8 +37,8 @@ export default function HomePage() {
           Turn customer conversations into sales
         </h1>
         <p className="text-muted mt-6 max-w-xl text-lg">
-          KASUWA AI is the AI revenue operating system for African businesses. We are building it
-          with online retailers in Nigeria first.
+          KASUWA AI is the AI revenue operating system for African businesses. It is in development,
+          for online retailers in Nigeria first.
         </p>
         <Link href="/register" className={buttonVariants({ className: 'mt-8' })}>
           Create your workspace

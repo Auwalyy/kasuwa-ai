@@ -36,7 +36,11 @@ export const errorHandler: ErrorRequestHandler = (err: unknown, req, res, next) 
   const body: ApiFailure = {
     success: false,
     message: error.message,
-    error: { code: error.code, details: error.details, requestId: typeof req.id === 'string' ? req.id : '' },
+    error: {
+      code: error.code,
+      details: error.details,
+      requestId: typeof req.id === 'string' ? req.id : '',
+    },
   };
   res.status(error.status).json(body);
 };

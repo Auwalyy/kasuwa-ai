@@ -99,7 +99,7 @@ export function DashboardShell({ session, current, children }: Props) {
         <label className="block">
           <span className="sr-only">Current business</span>
           <select
-            className="border-line bg-surface h-10 w-full rounded-lg border px-2 text-sm font-semibold"
+            className="border-control bg-surface h-10 w-full rounded-lg border px-2 text-sm font-semibold"
             value={current.business.id}
             onChange={(e) =>
               router.push(
