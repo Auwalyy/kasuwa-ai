@@ -31,8 +31,7 @@ export function invitationRoutes(api: ApiRouter, ctx: AppContext) {
     '/businesses/:businessId/invitations/:invitationId',
     'team:invite',
     { summary: 'Revoke a pending invitation' },
-    ({ auth, tenant, id }) =>
-      invitations.revokeInvitation(tenant, auth.user, id('invitationId')),
+    ({ auth, tenant, id }) => invitations.revokeInvitation(tenant, auth.user, id('invitationId')),
   );
 
   // POST keeps the token out of URLs and access logs.

@@ -4,7 +4,13 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 import { Button } from './button';
 
-export function Notice({ tone = 'info', children }: { tone?: 'info' | 'error'; children: ReactNode }) {
+export function Notice({
+  tone = 'info',
+  children,
+}: {
+  tone?: 'info' | 'error';
+  children: ReactNode;
+}) {
   return (
     <div
       role={tone === 'error' ? 'alert' : 'status'}

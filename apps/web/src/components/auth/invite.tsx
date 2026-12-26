@@ -34,7 +34,8 @@ export function InviteView() {
   if (token === '' || invalid) {
     return <BadLink>Ask the person who invited you to send a new invitation.</BadLink>;
   }
-  if (preview.error) return <LoadError error={preview.error} retry={() => void preview.refetch()} />;
+  if (preview.error)
+    return <LoadError error={preview.error} retry={() => void preview.refetch()} />;
   if (!preview.data || session.isPending) return <Skeleton className="h-40" />;
 
   const { businessName, email, role } = preview.data;

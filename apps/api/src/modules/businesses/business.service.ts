@@ -64,7 +64,11 @@ export async function createBusiness(
     { crossTenant: true },
   );
   if (owned >= MAX_OWNED_BUSINESSES) {
-    throw new AppError(409, 'LIMIT_REACHED', `You can own up to ${MAX_OWNED_BUSINESSES} businesses`);
+    throw new AppError(
+      409,
+      'LIMIT_REACHED',
+      `You can own up to ${MAX_OWNED_BUSINESSES} businesses`,
+    );
   }
   const business = await withTransaction(async (session) => {
     const [created] = await BusinessModel.create([{ ...input, ...localeFor(input.country) }], {

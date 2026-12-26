@@ -135,7 +135,15 @@ export class ApiRouter {
     handler: Handler<Input<B, Q>>,
   ) {
     const { summary, body, query, status = 200, message = 'OK', before = [] } = options;
-    this.docs.push({ method, path, summary, access, status, ...(body && { body }), ...(query && { query }) });
+    this.docs.push({
+      method,
+      path,
+      summary,
+      access,
+      status,
+      ...(body && { body }),
+      ...(query && { query }),
+    });
 
     this.router[method](path, ...before, async (req, res) => {
       // Getters: spreading `input` after the access checks is what triggers validation, so

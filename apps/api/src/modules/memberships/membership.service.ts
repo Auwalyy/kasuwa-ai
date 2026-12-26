@@ -35,7 +35,11 @@ export async function listMembers(businessId: Types.ObjectId): Promise<MemberDto
  * two owners could demote each other at the same moment and leave the business without an owner.
  */
 async function lockMemberships(businessId: Types.ObjectId, session: ClientSession) {
-  await BusinessModel.updateOne({ _id: businessId }, { $inc: { membershipVersion: 1 } }, { session });
+  await BusinessModel.updateOne(
+    { _id: businessId },
+    { $inc: { membershipVersion: 1 } },
+    { session },
+  );
 }
 
 async function assertNotLastOwner(businessId: Types.ObjectId, session: ClientSession) {

@@ -113,7 +113,10 @@ export async function signUp(email: string, name = 'Test User'): Promise<Client>
 }
 
 export async function signIn(email: string, password = PASSWORD): Promise<Client> {
-  return clientFrom(email, await api.post('/api/v1/auth/login').send({ email, password }).expect(200));
+  return clientFrom(
+    email,
+    await api.post('/api/v1/auth/login').send({ email, password }).expect(200),
+  );
 }
 
 export const businessInput = { name: 'Kano Textiles', industry: 'fashion', country: 'NG' };

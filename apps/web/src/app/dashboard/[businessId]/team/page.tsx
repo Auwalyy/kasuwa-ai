@@ -54,13 +54,26 @@ function InviteForm() {
   });
 
   return (
-    <Panel title="Invite someone" description="They get an email with a link that works for 7 days.">
+    <Panel
+      title="Invite someone"
+      description="They get an email with a link that works for 7 days."
+    >
       <form noValidate onSubmit={(e) => void submit(e)} className="space-y-4">
         {errors.root && <Notice tone="error">{errors.root.message}</Notice>}
         {sentTo && <Notice>Invitation created for {sentTo}.</Notice>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Email" type="email" error={errors.email?.message} {...form.register('email')} />
-          <SelectField label="Role" options={grantable(role)} error={errors.role?.message} {...form.register('role')} />
+          <TextField
+            label="Email"
+            type="email"
+            error={errors.email?.message}
+            {...form.register('email')}
+          />
+          <SelectField
+            label="Role"
+            options={grantable(role)}
+            error={errors.role?.message}
+            {...form.register('role')}
+          />
         </div>
         <Button type="submit" pending={isSubmitting}>
           Send invitation

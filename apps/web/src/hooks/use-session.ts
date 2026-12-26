@@ -28,12 +28,12 @@ export function useSessionActions() {
   const client = useQueryClient();
   return {
     /** Clears cached data first, so nothing from a previous account stays visible. */
-    start(session: SessionStateDto) {
+    start: (session: SessionStateDto) => {
       client.clear();
       setCsrfToken(session.csrfToken);
       client.setQueryData(SESSION_KEY, session);
     },
-    end() {
+    end: () => {
       client.clear();
       setCsrfToken(null);
       client.setQueryData(SESSION_KEY, null);

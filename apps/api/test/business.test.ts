@@ -20,7 +20,9 @@ describe('businesses', () => {
   it('creates a workspace and completes onboarding', async () => {
     const client = await owner();
     const id = await createBusiness(client);
-    const updated = await client.patch(`/businesses/${id}`, { city: 'Kano', website: '' }).expect(200);
+    const updated = await client
+      .patch(`/businesses/${id}`, { city: 'Kano', website: '' })
+      .expect(200);
     expect(updated.body.data).toMatchObject({
       city: 'Kano',
       website: null,
@@ -44,7 +46,9 @@ describe('businesses', () => {
       .post('/businesses', { ...businessInput, currency: 'USD', onboardingCompletedAt: new Date() })
       .expect(201);
     expect(res.body.data.business).toMatchObject({ currency: 'NGN', onboardingCompletedAt: null });
-    await client.patch(`/businesses/${res.body.data.business.id}`, { suspendedAt: null }).expect(400);
+    await client
+      .patch(`/businesses/${res.body.data.business.id}`, { suspendedAt: null })
+      .expect(400);
   });
 
   it('rejects a javascript: website', async () => {
@@ -210,7 +214,9 @@ describe('invitations', () => {
     const id = await createBusiness(boss);
     const guest = await signUp('guest@example.com');
     const invite = () =>
-      boss.post(`/businesses/${id}/invitations`, { email: guest.email, role: 'viewer' }).expect(201);
+      boss
+        .post(`/businesses/${id}/invitations`, { email: guest.email, role: 'viewer' })
+        .expect(201);
     const accept = (token: string) => guest.post('/invitations/accept', { token });
 
     await invite();

@@ -19,11 +19,18 @@ const post = (path: string, body: object) => api.post(`/api/v1/auth${path}`).sen
 
 describe('registration and email confirmation', () => {
   it('registers, blocks login until confirmed, then signs in', async () => {
-    await post('/register', { name: 'Amina', email: ' Amina@Example.com ', password: PASSWORD }).expect(202);
+    await post('/register', {
+      name: 'Amina',
+      email: ' Amina@Example.com ',
+      password: PASSWORD,
+    }).expect(202);
     const blocked = await post('/login', { email, password: PASSWORD }).expect(403);
     expect(blocked.body.error.code).toBe('EMAIL_NOT_VERIFIED');
 
-    const res = await post('/verify-email', { token: await emailedToken(email), password: PASSWORD }).expect(200);
+    const res = await post('/verify-email', {
+      token: await emailedToken(email),
+      password: PASSWORD,
+    }).expect(200);
     expect(res.body.data.user).toMatchObject({ email, emailVerified: true });
     const cookie = String(res.headers['set-cookie']);
     expect(cookie).toContain('HttpOnly');
@@ -58,7 +65,9 @@ describe('registration and email confirmation', () => {
 
     // The real owner takes over through a reset, which replaces the attacker's password.
     await post('/forgot-password', { email }).expect(202);
-    await post('/reset-password', { token: await emailedToken(email), password: PASSWORD }).expect(200);
+    await post('/reset-password', { token: await emailedToken(email), password: PASSWORD }).expect(
+      200,
+    );
     await signIn(email);
     await post('/login', { email, password: 'attacker password' }).expect(401);
   });
@@ -89,7 +98,9 @@ describe('registration and email confirmation', () => {
   });
 
   it('reports validation problems by field', async () => {
-    const res = await post('/register', { name: 'A', email: 'nope', password: 'short' }).expect(400);
+    const res = await post('/register', { name: 'A', email: 'nope', password: 'short' }).expect(
+      400,
+    );
     expect(res.body).toMatchObject({ success: false, error: { code: 'VALIDATION_ERROR' } });
     const paths = (res.body.error.details as { path: string }[]).map((d) => d.path);
     expect(paths).toEqual(['name', 'email', 'password']);
@@ -107,7 +118,9 @@ describe('login', () => {
   it('gives the same answer for a wrong password and an unknown account', async () => {
     await signUp(email);
     const wrong = await post('/login', { email, password: 'wrong password' }).expect(401);
-    const unknown = await post('/login', { email: 'x@example.com', password: PASSWORD }).expect(401);
+    const unknown = await post('/login', { email: 'x@example.com', password: PASSWORD }).expect(
+      401,
+    );
     expect(wrong.body.message).toBe(unknown.body.message);
   });
 
@@ -119,7 +132,8 @@ describe('login', () => {
   it('limits repeated failures without counting successes', async () => {
     await signUp(email);
     for (let i = 0; i < 12; i++) await post('/login', { email, password: PASSWORD }).expect(200);
-    for (let i = 0; i < 10; i++) await post('/login', { email, password: 'wrong password' }).expect(401);
+    for (let i = 0; i < 10; i++)
+      await post('/login', { email, password: 'wrong password' }).expect(401);
     const res = await post('/login', { email, password: PASSWORD }).expect(429);
     expect(res.body.error.code).toBe('RATE_LIMITED');
   });
@@ -217,7 +231,10 @@ describe('cross-site requests', () => {
     const client = await signUp(email);
     const attacker = await signUp('attacker@example.com');
     const attempt = (token?: string) => {
-      const req = api.patch('/api/v1/account').set('Cookie', client.cookie).send({ name: 'Hacked' });
+      const req = api
+        .patch('/api/v1/account')
+        .set('Cookie', client.cookie)
+        .send({ name: 'Hacked' });
       return token === undefined ? req : req.set('X-CSRF-Token', token);
     };
     expect((await attempt().expect(403)).body.error.code).toBe('CSRF_FAILED');

@@ -48,8 +48,19 @@ export function RegisterForm() {
         pending={isSubmitting}
         error={errors.root?.message}
       >
-        <TextField label="Your name" autoComplete="name" error={errors.name?.message} {...form.register('name')} />
-        <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
+        <TextField
+          label="Your name"
+          autoComplete="name"
+          error={errors.name?.message}
+          {...form.register('name')}
+        />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...form.register('email')}
+        />
         <TextField
           label="Password"
           type="password"

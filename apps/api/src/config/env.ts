@@ -5,7 +5,9 @@ const envSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'silent']).default('info'),
-    MONGODB_URI: z.string().regex(/^mongodb(\+srv)?:\/\//, 'must be a mongodb:// or mongodb+srv:// URI'),
+    MONGODB_URI: z
+      .string()
+      .regex(/^mongodb(\+srv)?:\/\//, 'must be a mongodb:// or mongodb+srv:// URI'),
     SESSION_SECRET: z.string().min(32, 'must be at least 32 characters'),
     WEB_ORIGIN: z.url().transform((value) => new URL(value).origin),
     /** Number of reverse proxies in front of the API. Wrong values let clients spoof their IP. */
@@ -23,7 +25,8 @@ const envSchema = z
     }
     if (env.NODE_ENV === 'production') {
       if (env.EMAIL_PROVIDER === 'console') fail('EMAIL_PROVIDER', 'must be smtp in production');
-      if (!env.WEB_ORIGIN.startsWith('https://')) fail('WEB_ORIGIN', 'must use https in production');
+      if (!env.WEB_ORIGIN.startsWith('https://'))
+        fail('WEB_ORIGIN', 'must use https in production');
     }
   });
 

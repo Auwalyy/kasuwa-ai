@@ -17,7 +17,7 @@ export const disconnectDatabase = () => mongoose.disconnect();
 
 export async function databaseIsReady(): Promise<boolean> {
   const { db } = mongoose.connection;
-  if (mongoose.connection.readyState !== 1 || !db) return false;
+  if (mongoose.connection.readyState !== mongoose.ConnectionStates.connected || !db) return false;
   try {
     await db.command({ ping: 1 }, { timeoutMS: 2_000 });
     return true;

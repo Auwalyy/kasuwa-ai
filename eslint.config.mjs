@@ -14,7 +14,11 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
     },
-    rules: { '@typescript-eslint/no-explicit-any': 'error' },
+    rules: {
+      '@typescript-eslint/no-explicit-any': 'error',
+      // Handlers and adapters are async by contract, even when one has nothing to await.
+      '@typescript-eslint/require-await': 'off',
+    },
   },
   {
     // Supertest response bodies are `any`. The assertions on them are the type check.
@@ -24,7 +28,6 @@ export default defineConfig(
       '@typescript-eslint/no-unsafe-member-access': 'off',
       '@typescript-eslint/no-unsafe-argument': 'off',
       '@typescript-eslint/no-unsafe-return': 'off',
-      '@typescript-eslint/require-await': 'off',
     },
   },
   ...next.map((config) => ({

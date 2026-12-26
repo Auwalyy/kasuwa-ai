@@ -26,7 +26,9 @@ interface AuditEntry {
 
 /** The session is required, so an audited change and its record are committed together. */
 export async function recordAudit(session: ClientSession, { actor, ...entry }: AuditEntry) {
-  await AuditLogModel.create([{ ...entry, actorId: actor._id, actorName: actor.name }], { session });
+  await AuditLogModel.create([{ ...entry, actorId: actor._id, actorName: actor.name }], {
+    session,
+  });
 }
 
 export async function listAuditLogs(

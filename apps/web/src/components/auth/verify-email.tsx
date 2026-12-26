@@ -52,7 +52,13 @@ export function VerifyEmailForm() {
         pending={isSubmitting}
         error={errors.root?.message}
       >
-        <TextField label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...form.register('password')} />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...form.register('password')}
+        />
       </AuthForm>
     </>
   );

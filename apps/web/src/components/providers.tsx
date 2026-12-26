@@ -12,7 +12,8 @@ export function Providers({ children }: { children: ReactNode }) {
           queries: {
             // 4xx responses do not get better by repeating them.
             retry: (count, error) =>
-              count < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
+              count < 2 &&
+              !(error instanceof ApiError && error.status >= 400 && error.status < 500),
           },
         },
       }),

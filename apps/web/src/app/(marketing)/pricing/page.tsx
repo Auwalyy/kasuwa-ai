@@ -14,8 +14,8 @@ export default function PricingPage() {
     <section className="mx-auto max-w-6xl px-6 pt-16">
       <h1 className="text-4xl font-bold tracking-tight">Planned pricing</h1>
       <p className="text-muted mt-4 max-w-xl text-lg">
-        Accounts are free while KASUWA AI is in development. These are the monthly prices we plan
-        to launch with, and they may change.
+        Accounts are free while KASUWA AI is in development. These are the monthly prices we plan to
+        launch with, and they may change.
       </p>
       <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {plans.map(([name, price, audience]) => (

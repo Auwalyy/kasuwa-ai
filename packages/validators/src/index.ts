@@ -84,7 +84,10 @@ const businessFields = {
   website: z
     .preprocess(
       emptyToNull,
-      z.url({ protocol: /^https?$/, message: 'Enter a full URL, e.g. https://example.com' }).max(300).nullable(),
+      z
+        .url({ protocol: /^https?$/, message: 'Enter a full URL, e.g. https://example.com' })
+        .max(300)
+        .nullable(),
     )
     .optional(),
   description: optionalText(1000),

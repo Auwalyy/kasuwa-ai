@@ -33,7 +33,9 @@ describe('tenant scope enforcement in the database layer', () => {
   });
 
   it('allows scoped queries and never moves a document between tenants', async () => {
-    const [doc] = await MembershipModel.create([{ businessId, userId: new Types.ObjectId(), role }]);
+    const [doc] = await MembershipModel.create([
+      { businessId, userId: new Types.ObjectId(), role },
+    ]);
     await MembershipModel.updateOne(
       { businessId, _id: doc?._id },
       { businessId: new Types.ObjectId() },
@@ -57,7 +59,10 @@ describe('platform endpoints', () => {
 
   it('returns the standard error shape for unknown routes, bad JSON and large bodies', async () => {
     const missing = await api.get('/api/v1/nope').expect(404);
-    expect(missing.body).toMatchObject({ success: false, error: { code: 'NOT_FOUND', details: [] } });
+    expect(missing.body).toMatchObject({
+      success: false,
+      error: { code: 'NOT_FOUND', details: [] },
+    });
     const login = () => api.post('/api/v1/auth/login').set('Content-Type', 'application/json');
     expect((await login().send('{oops').expect(400)).body.error.code).toBe('INVALID_JSON');
     const large = JSON.stringify({ email: 'x'.repeat(200_000) });
@@ -80,7 +85,10 @@ describe('platform endpoints', () => {
     const { body } = await api.get('/api/v1/openapi.json').expect(200);
     expect(body.openapi).toBe('3.1.0');
     const invite = body.paths['/businesses/{businessId}/invitations'].post;
-    expect(invite.requestBody.content['application/json'].schema.required).toEqual(['email', 'role']);
+    expect(invite.requestBody.content['application/json'].schema.required).toEqual([
+      'email',
+      'role',
+    ]);
     expect(invite.security).toEqual([{ session: [], csrf: [] }]);
     expect(body.paths['/auth/login'].post.security).toEqual([]);
   });
@@ -100,7 +108,12 @@ describe('environment validation', () => {
 
   it('rejects unsafe production settings without printing values', () => {
     const load = () =>
-      loadEnv({ ...valid, NODE_ENV: 'production', WEB_ORIGIN: 'http://x.example', SESSION_SECRET: 'tiny' });
+      loadEnv({
+        ...valid,
+        NODE_ENV: 'production',
+        WEB_ORIGIN: 'http://x.example',
+        SESSION_SECRET: 'tiny',
+      });
     expect(load).toThrow(/SESSION_SECRET/);
     expect(load).not.toThrow(/tiny/);
     const insecure = { ...valid, NODE_ENV: 'production', WEB_ORIGIN: 'http://x.example' };

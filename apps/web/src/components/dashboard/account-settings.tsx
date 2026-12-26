@@ -39,7 +39,12 @@ export function ProfilePanel({ name }: { name: string }) {
       <form noValidate onSubmit={(e) => void submit(e)} className="space-y-4">
         {errors.root && <Notice tone="error">{errors.root.message}</Notice>}
         {saved && <Notice>Profile saved.</Notice>}
-        <TextField label="Your name" autoComplete="name" error={errors.name?.message} {...form.register('name')} />
+        <TextField
+          label="Your name"
+          autoComplete="name"
+          error={errors.name?.message}
+          {...form.register('name')}
+        />
         <Button type="submit" pending={isSubmitting}>
           Save profile
         </Button>
@@ -76,8 +81,21 @@ export function PasswordPanel() {
         {errors.root && <Notice tone="error">{errors.root.message}</Notice>}
         {saved && <Notice>Password changed.</Notice>}
         <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Current password" type="password" autoComplete="current-password" error={errors.currentPassword?.message} {...form.register('currentPassword')} />
-          <TextField label="New password" type="password" autoComplete="new-password" hint="At least 10 characters" error={errors.newPassword?.message} {...form.register('newPassword')} />
+          <TextField
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            error={errors.currentPassword?.message}
+            {...form.register('currentPassword')}
+          />
+          <TextField
+            label="New password"
+            type="password"
+            autoComplete="new-password"
+            hint="At least 10 characters"
+            error={errors.newPassword?.message}
+            {...form.register('newPassword')}
+          />
         </div>
         <Button type="submit" pending={isSubmitting}>
           Change password

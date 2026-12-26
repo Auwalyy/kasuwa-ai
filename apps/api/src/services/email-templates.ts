@@ -75,7 +75,9 @@ export const invitationEmail = (
   render({
     to,
     subject: `${inviter} invited you to ${business}`,
-    paragraphs: [`${inviter} invited you to join ${business} on KASUWA AI as ${ROLE_LABELS[role]}.`],
+    paragraphs: [
+      `${inviter} invited you to join ${business} on KASUWA AI as ${ROLE_LABELS[role]}.`,
+    ],
     action: { label: 'View invitation', url: link(origin, '/invite', token) },
     footer: 'This invitation expires in 7 days. If you were not expecting it, ignore this email.',
   });

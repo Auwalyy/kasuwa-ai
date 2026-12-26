@@ -6,7 +6,11 @@ import { hashToken } from '../utils/crypto.js';
 import { AppError } from '../utils/errors.js';
 
 const rateLimitSchema = new Schema(
-  { _id: String, hits: { type: Number, required: true }, expiresAt: { type: Date, required: true } },
+  {
+    _id: String,
+    hits: { type: Number, required: true },
+    expiresAt: { type: Date, required: true },
+  },
   { versionKey: false },
 );
 rateLimitSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
@@ -75,7 +79,13 @@ interface SharedLimit {
   failuresOnly?: boolean;
 }
 
-export const sharedLimiter = ({ name, windowMinutes, limit, key = ipKey, failuresOnly }: SharedLimit) =>
+export const sharedLimiter = ({
+  name,
+  windowMinutes,
+  limit,
+  key = ipKey,
+  failuresOnly,
+}: SharedLimit) =>
   rateLimit({
     windowMs: windowMinutes * 60_000,
     limit,

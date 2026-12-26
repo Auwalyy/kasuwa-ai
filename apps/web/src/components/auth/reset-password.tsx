@@ -34,9 +34,7 @@ export function ResetPasswordForm() {
   if (status === 'done') {
     return (
       <>
-        <AuthHeading title="Password changed">
-          You have been signed out on all devices.
-        </AuthHeading>
+        <AuthHeading title="Password changed">You have been signed out on all devices.</AuthHeading>
         <TextLink href="/login">Sign in with your new password</TextLink>
       </>
     );
@@ -57,7 +55,14 @@ export function ResetPasswordForm() {
         pending={isSubmitting}
         error={errors.root?.message}
       >
-        <TextField label="New password" type="password" autoComplete="new-password" hint="At least 10 characters" error={errors.password?.message} {...form.register('password')} />
+        <TextField
+          label="New password"
+          type="password"
+          autoComplete="new-password"
+          hint="At least 10 characters"
+          error={errors.password?.message}
+          {...form.register('password')}
+        />
       </AuthForm>
     </>
   );

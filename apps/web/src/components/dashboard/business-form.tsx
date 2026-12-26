@@ -57,15 +57,51 @@ export function BusinessForm({ business, submitLabel, savedMessage, onSubmit }: 
     <form noValidate onSubmit={(e) => void submit(e)} className="space-y-4">
       {errors.root && <Notice tone="error">{errors.root.message}</Notice>}
       {saved && savedMessage && <Notice>{savedMessage}</Notice>}
-      <TextField label="Business name" autoComplete="organization" error={errors.name?.message} {...form.register('name')} />
+      <TextField
+        label="Business name"
+        autoComplete="organization"
+        error={errors.name?.message}
+        {...form.register('name')}
+      />
       <div className="grid gap-4 sm:grid-cols-2">
-        <SelectField label="What do you sell?" options={industries} error={errors.industry?.message} {...form.register('industry')} />
-        <SelectField label="Country" options={countries} hint="Sets your currency and time zone" error={errors.country?.message} {...form.register('country')} />
-        <TextField label="City (optional)" error={errors.city?.message} {...form.register('city')} />
-        <TextField label="Phone (optional)" type="tel" autoComplete="tel" error={errors.phone?.message} {...form.register('phone')} />
+        <SelectField
+          label="What do you sell?"
+          options={industries}
+          error={errors.industry?.message}
+          {...form.register('industry')}
+        />
+        <SelectField
+          label="Country"
+          options={countries}
+          hint="Sets your currency and time zone"
+          error={errors.country?.message}
+          {...form.register('country')}
+        />
+        <TextField
+          label="City (optional)"
+          error={errors.city?.message}
+          {...form.register('city')}
+        />
+        <TextField
+          label="Phone (optional)"
+          type="tel"
+          autoComplete="tel"
+          error={errors.phone?.message}
+          {...form.register('phone')}
+        />
       </div>
-      <TextField label="Website (optional)" type="url" placeholder="https://" error={errors.website?.message} {...form.register('website')} />
-      <TextArea label="About the business (optional)" error={errors.description?.message} {...form.register('description')} />
+      <TextField
+        label="Website (optional)"
+        type="url"
+        placeholder="https://"
+        error={errors.website?.message}
+        {...form.register('website')}
+      />
+      <TextArea
+        label="About the business (optional)"
+        error={errors.description?.message}
+        {...form.register('description')}
+      />
       <Button type="submit" pending={isSubmitting}>
         {submitLabel}
       </Button>

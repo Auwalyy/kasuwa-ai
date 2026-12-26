@@ -1,8 +1,4 @@
-import {
-  canGrantRole,
-  type InvitationDto,
-  type InvitationPreviewDto,
-} from '@kasuwa/shared-types';
+import { canGrantRole, type InvitationDto, type InvitationPreviewDto } from '@kasuwa/shared-types';
 import type { CreateInvitationInput } from '@kasuwa/validators';
 import type { Types } from 'mongoose';
 import type { AppContext } from '../../context.js';
@@ -165,7 +161,9 @@ export async function acceptInvitation(
       if (!invitation) throw invalidToken();
       // A forwarded link must not grant access to a different person.
       if (invitation.email !== user.email) {
-        throw forbidden(`This invitation was sent to ${invitation.email}. Sign in with that address.`);
+        throw forbidden(
+          `This invitation was sent to ${invitation.email}. Sign in with that address.`,
+        );
       }
       const { businessId, role } = invitation;
       if (!(await BusinessModel.exists({ _id: businessId, suspendedAt: null }).session(session))) {

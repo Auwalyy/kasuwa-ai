@@ -38,7 +38,13 @@ export function ForgotPasswordForm() {
         pending={isSubmitting}
         error={errors.root?.message}
       >
-        <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...form.register('email')}
+        />
       </AuthForm>
       <p className="mt-5">
         <TextLink href="/login">Back to sign in</TextLink>

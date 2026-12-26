@@ -47,8 +47,20 @@ export function LoginForm({ next }: { next: string }) {
         pending={isSubmitting}
         error={errors.root?.message}
       >
-        <TextField label="Email" type="email" autoComplete="email" error={errors.email?.message} {...form.register('email')} />
-        <TextField label="Password" type="password" autoComplete="current-password" error={errors.password?.message} {...form.register('password')} />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          error={errors.email?.message}
+          {...form.register('email')}
+        />
+        <TextField
+          label="Password"
+          type="password"
+          autoComplete="current-password"
+          error={errors.password?.message}
+          {...form.register('password')}
+        />
       </AuthForm>
       <div className="mt-5 space-y-4">
         {unverified && <ResendVerification email={unverified} />}
