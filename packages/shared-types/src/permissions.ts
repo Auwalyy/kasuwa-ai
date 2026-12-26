@@ -1,0 +1,68 @@
+export const BUSINESS_ROLES = [
+  'owner',
+  'admin',
+  'manager',
+  'sales_agent',
+  'support_agent',
+  'viewer',
+] as const;
+export type BusinessRole = (typeof BUSINESS_ROLES)[number];
+
+export const ROLE_LABELS: Record<BusinessRole, string> = {
+  owner: 'Business Owner',
+  admin: 'Business Admin',
+  manager: 'Manager',
+  sales_agent: 'Sales Agent',
+  support_agent: 'Support Agent',
+  viewer: 'Viewer',
+};
+
+/**
+ * Only permissions that an implemented endpoint enforces are listed here.
+ * Each new module adds its own permissions together with its routes.
+ */
+export const PERMISSIONS = [
+  'business:read',
+  'business:update',
+  'team:read',
+  'team:invite',
+  'team:manage',
+  'audit:read',
+] as const;
+export type Permission = (typeof PERMISSIONS)[number];
+
+const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
+  owner: PERMISSIONS,
+  admin: PERMISSIONS,
+  manager: ['business:read', 'team:read'],
+  sales_agent: ['business:read', 'team:read'],
+  support_agent: ['business:read', 'team:read'],
+  viewer: ['business:read'],
+};
+
+const ROLE_RANK: Record<BusinessRole, number> = {
+  owner: 100,
+  admin: 80,
+  manager: 60,
+  sales_agent: 40,
+  support_agent: 40,
+  viewer: 20,
+};
+
+export function permissionsForRole(role: BusinessRole): readonly Permission[] {
+  return ROLE_PERMISSIONS[role];
+}
+
+export function roleHasPermission(role: BusinessRole, permission: Permission): boolean {
+  return ROLE_PERMISSIONS[role].includes(permission);
+}
+
+/** Owners may grant any role. Everyone else may only grant roles strictly below their own. */
+export function canGrantRole(actor: BusinessRole, target: BusinessRole): boolean {
+  return actor === 'owner' || ROLE_RANK[target] < ROLE_RANK[actor];
+}
+
+/** Owners may manage anyone. Everyone else may only manage members strictly below them. */
+export function canManageMember(actor: BusinessRole, memberRole: BusinessRole): boolean {
+  return actor === 'owner' || ROLE_RANK[memberRole] < ROLE_RANK[actor];
+}

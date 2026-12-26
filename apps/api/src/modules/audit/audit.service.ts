@@ -1,0 +1,53 @@
+import type { AuditLogDto, Page } from '@kasuwa/shared-types';
+import type { PageQuery } from '@kasuwa/validators';
+import type { ClientSession, Types } from 'mongoose';
+import type { UserDocument } from '../users/user.model.js';
+import { AuditLogModel } from './audit.model.js';
+
+export type AuditAction =
+  | 'business.created'
+  | 'business.updated'
+  | 'business.onboarding_completed'
+  | 'invitation.created'
+  | 'invitation.revoked'
+  | 'invitation.accepted'
+  | 'member.role_changed'
+  | 'member.removed'
+  | 'member.left';
+
+interface AuditEntry {
+  businessId: Types.ObjectId;
+  actor: UserDocument;
+  action: AuditAction;
+  targetType: 'business' | 'invitation' | 'membership';
+  targetId: Types.ObjectId;
+  metadata?: Record<string, unknown>;
+}
+
+/** The session is required, so an audited change and its record are committed together. */
+export async function recordAudit(session: ClientSession, { actor, ...entry }: AuditEntry) {
+  await AuditLogModel.create([{ ...entry, actorId: actor._id, actorName: actor.name }], { session });
+}
+
+export async function listAuditLogs(
+  businessId: Types.ObjectId,
+  { cursor, limit }: PageQuery,
+): Promise<Page<AuditLogDto>> {
+  const rows = await AuditLogModel.find({ businessId, ...(cursor && { _id: { $lt: cursor } }) })
+    .sort({ _id: -1 })
+    .limit(limit + 1)
+    .lean();
+  const items = rows.slice(0, limit);
+  return {
+    items: items.map((row) => ({
+      id: row._id.toString(),
+      action: row.action,
+      actorName: row.actorName,
+      targetType: row.targetType,
+      targetId: row.targetId?.toString() ?? null,
+      metadata: (row.metadata ?? {}) as Record<string, unknown>,
+      createdAt: row.createdAt.toISOString(),
+    })),
+    nextCursor: rows.length > limit ? (items.at(-1)?._id.toString() ?? null) : null,
+  };
+}

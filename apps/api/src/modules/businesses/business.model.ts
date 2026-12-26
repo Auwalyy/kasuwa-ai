@@ -1,0 +1,26 @@
+import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
+import { INDUSTRIES } from '@kasuwa/validators';
+
+/** The tenant root: its _id is the businessId stored on every tenant-owned document. */
+const businessSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, maxlength: 100 },
+    industry: { type: String, enum: INDUSTRIES, required: true },
+    country: { type: String, required: true },
+    city: { type: String, default: null },
+    phone: { type: String, default: null },
+    website: { type: String, default: null },
+    description: { type: String, default: null },
+    currency: { type: String, required: true },
+    timezone: { type: String, required: true },
+    onboardingCompletedAt: { type: Date, default: null },
+    suspendedAt: { type: Date, default: null },
+    /** Incremented by every membership change so that concurrent changes conflict and retry. */
+    membershipVersion: { type: Number, default: 0 },
+  },
+  { timestamps: true },
+);
+
+export type Business = InferSchemaType<typeof businessSchema>;
+export type BusinessDocument = HydratedDocument<Business>;
+export const BusinessModel = model('Business', businessSchema);
