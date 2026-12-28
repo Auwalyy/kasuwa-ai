@@ -17,6 +17,7 @@ export function OrderBadges({ order }: { order: OrderDto }) {
     <span className="flex gap-2">
       <Badge tone={order.paymentStatus === 'paid' ? 'good' : 'neutral'}>
         {PAYMENT_LABELS[order.paymentStatus]}
+        {order.testPayment && ' (test)'}
       </Badge>
       <Badge tone={order.fulfilmentStatus === 'delivered' ? 'good' : 'neutral'}>
         {FULFILMENT_LABELS[order.fulfilmentStatus]}

@@ -19,3 +19,15 @@ export function isWithinHours(hours: AgentHours | null | undefined, timeZone: st
   if (from < to) return days.includes(today) && time >= from && time < to;
   return (days.includes(today) && time >= from) || (days.includes((today + 6) % 7) && time < to);
 }
+
+/** The moment at which clocks in `timeZone` show this date (YYYY-MM-DD) and time (HH:MM). */
+export function fromLocalTime(date: string, time: string, timeZone: string): Date {
+  const asUtc = new Date(`${date}T${time}:00Z`);
+  const shown = new Intl.DateTimeFormat('sv-SE', {
+    timeZone,
+    dateStyle: 'short',
+    timeStyle: 'medium',
+  }).format(asUtc);
+  const offset = new Date(`${shown.replace(' ', 'T')}Z`).getTime() - asUtc.getTime();
+  return new Date(asUtc.getTime() - offset);
+}

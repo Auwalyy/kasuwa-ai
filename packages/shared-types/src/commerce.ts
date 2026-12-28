@@ -7,7 +7,18 @@ export interface CustomerDto {
   language: string;
   leadStatus: string;
   tags: string[];
+  /** What an agent learned about what the customer wants to buy. */
+  interest: CustomerInterestDto | null;
   createdAt: string;
+}
+
+export const BUYING_TIMES = ['now', 'this_week', 'later', 'unknown'] as const;
+export interface CustomerInterestDto {
+  wants: string;
+  /** In the minor unit of the business's currency. */
+  budget: number | null;
+  timing: (typeof BUYING_TIMES)[number];
+  updatedAt: string;
 }
 
 export interface CustomerNoteDto {
@@ -74,6 +85,8 @@ export interface OrderDto {
   total: number;
   status: 'open' | 'cancelled';
   paymentStatus: 'unpaid' | 'paid' | 'refunded';
+  /** Paid in the provider's test mode, so no money was received. */
+  testPayment: boolean;
   fulfilmentStatus: 'unfulfilled' | 'shipped' | 'delivered';
   deliveryAddress: string | null;
   note: string | null;
@@ -97,7 +110,7 @@ export interface SalesSummaryDto {
   currency: string;
   /** Orders created in the period, except cancelled ones. */
   orders: number;
-  /** Total of orders paid in the period and not refunded since. */
+  /** Total of orders paid in the period and not refunded since, without test payments. */
   revenue: number;
   /** Open orders of any age that are still unpaid. */
   unpaidOrders: number;

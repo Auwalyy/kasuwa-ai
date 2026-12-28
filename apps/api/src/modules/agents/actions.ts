@@ -39,24 +39,26 @@ export function toolFailure(logger: Logger, tool: string, err: unknown) {
 
 /** Makes a recorded change. Safe to repeat, because the key is the same every time. */
 async function execute(
-  logger: Logger,
+  app: AppContext,
   tenant: BusinessContext,
   action: AgentAction,
   author: string,
 ) {
-  const { businessId, _id, tool, customerId } = action;
+  const { businessId, _id, tool, customerId, conversationId } = action;
   const input: unknown = action.input;
   let result;
   try {
     const context: ToolContext = {
+      app,
       tenant,
       actor: { name: author },
       customerId: customerId.toString(),
+      conversationId: conversationId.toString(),
       idempotencyKey: actionKey(_id),
     };
     result = { output: await runTool(tool, context, input), isError: false };
   } catch (err) {
-    result = toolFailure(logger, tool, err);
+    result = toolFailure(app.logger, tool, err);
   }
   await AgentActionModel.updateOne(
     { businessId, _id },
@@ -66,7 +68,7 @@ async function execute(
 }
 
 interface ChangeRequest {
-  logger: Logger;
+  app: AppContext;
   tenant: BusinessContext;
   agent: Agent;
   run: AgentRun;
@@ -78,23 +80,25 @@ interface ChangeRequest {
 
 /** Makes a change during a conversation, or leaves it for the team to approve. */
 export async function requestChange(request: ChangeRequest) {
-  const { logger, tenant, agent, run, conversation, tool, input } = request;
+  const { app, tenant, agent, run, conversation, tool, input } = request;
   const { businessId } = tenant;
   const { summary: describe, identity = (value: unknown) => value } = TOOLS[tool];
   const inputHash = createHash('sha256')
     .update(JSON.stringify(identity(input)))
     .digest('hex');
   const context = {
+    app,
     tenant,
     actor: agent,
     customerId: conversation.customerId.toString(),
+    conversationId: conversation._id.toString(),
     idempotencyKey: '',
   };
   let summary: string;
   try {
     summary = (await describe?.(context, input)) ?? tool;
   } catch (err) {
-    return toolFailure(logger, tool, err);
+    return toolFailure(app.logger, tool, err);
   }
   const needsApproval = (agent.approvalTools as AgentToolName[]).includes(tool);
 
@@ -157,7 +161,7 @@ export async function requestChange(request: ChangeRequest) {
   if (repeated && action.status === 'succeeded') {
     return { output: { alreadyDone: true, result: action.output as unknown }, isError: false };
   }
-  return execute(logger, tenant, action, agent.name);
+  return execute(app, tenant, action, agent.name);
 }
 
 const toDto = (a: AgentAction): AgentActionDto => ({
@@ -235,7 +239,7 @@ export async function decide(
   });
 
   const result = approved
-    ? await execute(ctx.logger, tenant, action, `${action.agentName}, approved by ${user.name}`)
+    ? await execute(ctx, tenant, action, `${action.agentName}, approved by ${user.name}`)
     : null;
   const text = !approved
     ? 'declined the request of the AI agent'

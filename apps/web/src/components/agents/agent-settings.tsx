@@ -80,6 +80,10 @@ export function AgentSettings({
   if (!models.some((m) => m.value === values.model)) {
     models.push({ value: values.model, label: `${values.model} (not available)` });
   }
+  const approvals = [
+    { value: 'createOrder' as const, label: 'Every order needs approval' },
+    { value: 'generatePaymentLink' as const, label: 'Every payment link needs approval' },
+  ].filter(({ value }) => values.tools.includes(value));
   const changed = JSON.stringify(values) !== JSON.stringify(editable(agent));
   return (
     <Panel
@@ -172,13 +176,13 @@ export function AgentSettings({
         {forCustomers && (
           <>
             <p className="text-muted text-sm">
-              It can always pass a conversation to your team. It can never give discounts, confirm
-              payments that you have not recorded, refund or cancel.
+              It can always pass a conversation to your team. It can never give discounts, refund or
+              cancel, and it may confirm a payment only if you, Paystack or Flutterwave did.
             </p>
-            {values.tools.includes('createOrder') && (
+            {approvals.length > 0 && (
               <CheckboxGroup
                 label="Ask your team first"
-                options={[{ value: 'createOrder', label: 'Every order needs approval' }]}
+                options={approvals}
                 value={values.approvalTools}
                 onChange={(approvalTools) => set({ approvalTools })}
               />

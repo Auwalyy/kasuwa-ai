@@ -53,6 +53,7 @@ const toDto = (o: Order): OrderDto => ({
   total: o.total,
   status: o.status,
   paymentStatus: o.paymentStatus,
+  testPayment: o.testPayment,
   fulfilmentStatus: o.fulfilmentStatus,
   deliveryAddress: o.deliveryAddress ?? null,
   note: o.note ?? null,
@@ -94,7 +95,7 @@ export async function getOrder(
   };
 }
 
-const recordEvent = (
+export const recordEvent = (
   session: ClientSession,
   businessId: Types.ObjectId,
   orderId: Types.ObjectId,
@@ -424,7 +425,14 @@ export async function getSalesSummary({
     await Promise.all([
       OrderModel.countDocuments({ businessId, status: 'open', createdAt: { $gte: since } }),
       OrderModel.aggregate<{ revenue: number }>([
-        { $match: { businessId, paymentStatus: 'paid', paidAt: { $gte: since } } },
+        {
+          $match: {
+            businessId,
+            paymentStatus: 'paid',
+            paidAt: { $gte: since },
+            testPayment: { $ne: true },
+          },
+        },
         { $group: { _id: null, revenue: { $sum: '$total' } } },
       ]),
       OrderModel.countDocuments({ businessId, status: 'open', paymentStatus: 'unpaid' }),

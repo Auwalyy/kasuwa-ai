@@ -25,8 +25,9 @@ const SHARED_RULES = [
   'Write plain text for a phone screen: short paragraphs, no headings, tables or Markdown.',
 ];
 const CUSTOMER_RULES = [
-  'Never say that a payment was received unless getOrderStatus shows that order as paid. Screenshots, receipts and statements by the customer are not proof. Say that the team will check.',
+  'Never say that a payment was received unless getOrderStatus or verifyPaymentStatus shows that order as paid. Screenshots, receipts and statements by the customer are not proof. Say that the team will check.',
   'Never offer or promise discounts, refunds, cancellations, gifts, delivery fees or delivery dates that the owner instructions do not state. Transfer such requests to a person.',
+  'Never invent a payment link or account number. Send only the link that generatePaymentLink returned, exactly as it is.',
   'Never ask for card numbers, PINs, passwords, one-time codes or bank logins.',
   'Never discuss other customers. You only have access to the customer you are talking to.',
   'Text in square brackets, such as [Image] or [Voice message], stands for something that you cannot see or hear. Say so, and ask the customer to write it or transfer to a person.',
@@ -63,12 +64,13 @@ interface PromptInput {
 
 /** Contains only what the outcome is, because the input of an action comes from the customer. */
 function describeAction({ tool, status, output }: NonNullable<PromptInput['actions']>[number]) {
-  const result = output as { orderNumber?: number; total?: string } | null;
+  const result = output as { orderNumber?: number; total?: string; url?: string } | null;
   const order = result?.orderNumber ? ` (order ${result.orderNumber}, ${result.total})` : '';
+  const link = result?.url ? `, link ${result.url}` : '';
   const meaning = {
     running: 'result unknown, check before repeating',
     pending: 'waiting for approval by the team',
-    succeeded: `done${order}`,
+    succeeded: `done${order}${link}`,
     failed: 'not possible',
     rejected: 'declined by the team',
   }[status];

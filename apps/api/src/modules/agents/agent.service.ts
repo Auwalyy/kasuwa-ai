@@ -113,8 +113,12 @@ export async function createAgent(
           languages: ['en', 'pcm', 'ha'],
           tone: 'friendly',
           model: defaultModel,
-          // Only sales agents place orders from the start, and every order waits for approval.
-          tools: type === 'sales' ? tools : tools.filter((t) => t !== 'createOrder'),
+          // Only sales agents place orders and send payment links from the start. Both wait for
+          // approval.
+          tools:
+            type === 'sales'
+              ? tools
+              : tools.filter((t) => t !== 'createOrder' && t !== 'generatePaymentLink'),
           approvalTools: audienceOf(type) === 'customers' ? [...APPROVABLE_TOOLS] : [],
         },
       ],
@@ -270,9 +274,11 @@ export async function chat(
           return { output: { error: 'The person asking may not see this.' }, isError: true };
         }
         const context = {
+          app: ctx,
           tenant,
           actor: agent,
           customerId: null,
+          conversationId: null,
           idempotencyKey: '',
           searchKnowledge: (query: string) =>
             searchKnowledge(ctx, businessId, query, agent.knowledge),

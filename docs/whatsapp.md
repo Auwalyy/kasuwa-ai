@@ -5,8 +5,8 @@ code follows Meta's documentation of December 2026 and is tested with imitated a
 
 ## On the server
 
-- Set `ENCRYPTION_KEY`: 32 random bytes in base64. `npm run setup` creates one for development. Without it, WhatsApp is
-  switched off. If it is lost or changed, every business has to connect again.
+- Set `ENCRYPTION_KEY`: 32 random bytes in base64. `npm run setup` creates one for development. Without it, WhatsApp and
+  online payments are switched off. If it is lost or changed, every business has to connect again.
 - `WEB_ORIGIN` must be a public HTTPS address. Meta sends messages to `WEB_ORIGIN/api/v1/webhooks/whatsapp/<connection>`,
   and the web app passes them on to the API. `localhost` cannot receive anything from Meta.
 

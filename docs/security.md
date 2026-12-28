@@ -20,7 +20,7 @@
 - Customer messages, names and tool results are treated as untrusted. The limits are in code, not only in the
   prompt: a model cannot reach another customer or business, or a tool that the owner did not allow.
 - A reply that says a payment arrived is blocked unless the records show a paid order. **This check looks for known
-  phrases** in English, Pidgin and Hausa, so unusual wording can pass. The team should still verify payments.
+  phrases** in English, Pidgin and Hausa, so unusual wording can pass. The team should check the order itself.
 - Replies that repeat the internal rules are blocked. Prices in replies are not checked against the catalogue.
 - **What providers receive:** recent messages, the customer's name, location and orders, business details and owner
   instructions. Phone numbers, email addresses and private notes are left out, unless someone wrote them in a message.
@@ -40,6 +40,16 @@
 - Received files pass through the API without being stored or scanned. Only pictures, sound and video open in the browser.
   Everything else is a download, and the team should treat it like any attachment from a stranger.
 - The access token is sent only to Meta's own addresses.
+
+## Online payments
+
+- Only the provider's answer to our own question confirms a payment. See [Online payments](payments.md).
+- Secret keys are encrypted like the WhatsApp credentials, never returned by the API, and sent only to the provider.
+  Only owners can connect, replace or disconnect an account. Each change is in the audit log.
+- Webhooks need a valid signature (Paystack) or the secret hash (Flutterwave). Even then, only the reference is used.
+- Payment links contain a random token of 256 bits. Whoever has the link sees the business, order number and amount,
+  but no name, address or products.
+- Card details are entered at the provider only.
 
 ## Knowledge base
 

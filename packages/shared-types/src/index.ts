@@ -5,3 +5,5 @@ export * from './api.js';
 export * from './commerce.js';
 export * from './inbox.js';
 export * from './permissions.js';
+export * from './payments.js';
+export * from './follow-ups.js';

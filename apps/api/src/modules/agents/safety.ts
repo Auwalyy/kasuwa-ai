@@ -23,18 +23,35 @@ export const claimsPayment = (message: string): boolean =>
       return claim && !NOT_YET.test(sentence.slice(0, claim.index + claim[0].length));
     });
 
+/** Our own payment pages, and those of the providers, which agents never receive. */
+const PAYMENT_LINK = /\S*(?:\/pay\/|(?:paystack|flutterwave)\.[a-z]+\/)\S*/gi;
+/** The end of a sentence is not part of the link. */
+const paymentLinksIn = (message: string) =>
+  (message.match(PAYMENT_LINK) ?? []).map((link) => link.replace(/^[("'<]+|[)"'>.,;:!?]+$/g, ''));
+
 export interface ReviewFacts {
   /** The business's own records showed a paid order during this run. */
   paidOrderSeen: boolean;
+  /** Links that KASUWA AI made for this customer. */
+  paymentLinks: ReadonlySet<string>;
   /** Text that must stay internal. */
   rules: readonly string[];
 }
 
-export function reviewReply(message: string, { paidOrderSeen, rules }: ReviewFacts): string | null {
+export function reviewReply(
+  message: string,
+  { paidOrderSeen, paymentLinks, rules }: ReviewFacts,
+): string | null {
+  if (paymentLinksIn(message).some((link) => !paymentLinks.has(link))) {
+    return (
+      'It contains a payment link that is not real. Copy the link from generatePaymentLink exactly, ' +
+      'or say that the team will explain how to pay.'
+    );
+  }
   if (!paidOrderSeen && claimsPayment(message)) {
     return (
-      'It says that a payment arrived, but no order is recorded as paid. Check getOrderStatus, or ' +
-      'say that the team will confirm the payment.'
+      'It says that a payment arrived, but no order is recorded as paid. Check getOrderStatus or ' +
+      'verifyPaymentStatus, or say that the team will confirm the payment.'
     );
   }
   if (rules.some((rule) => message.includes(rule))) {

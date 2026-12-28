@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useBusiness } from '@/components/dashboard/business-context';
+import { OnlinePayment } from '@/components/orders/online-payment';
 import { OrderBadges } from '@/components/orders/order-summary';
 import { Button } from '@/components/ui/button';
 import { LoadError, Notice, Panel, Skeleton } from '@/components/ui/feedback';
@@ -13,22 +14,23 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { PageHeader } from '@/components/ui/list';
 import { ReasonButton } from '@/components/ui/reason-button';
 import { api } from '@/lib/api';
+import { PAYMENT_METHOD_LABELS, toOptions } from '@/lib/labels';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/utils';
 
 const EVENT_LABELS: Record<string, string> = {
   created: 'created the order',
+  payment_link: 'created the payment link',
   payment_recorded: 'recorded payment',
+  payment_confirmed: 'confirmed the payment',
+  payment_problem: 'reported',
+  payment_resolved: 'solved a payment problem',
   refund_recorded: 'recorded a refund',
   shipped: 'marked it as shipped',
   delivered: 'marked it as delivered',
   cancelled: 'cancelled the order',
 };
-const METHODS = [
-  { value: 'bank_transfer', label: 'Bank transfer' },
-  { value: 'cash', label: 'Cash' },
-  { value: 'pos', label: 'POS terminal' },
-];
+const METHODS = toOptions(PAYMENT_METHOD_LABELS);
 
 type Act = (action: string, body: object) => Promise<unknown>;
 
@@ -85,13 +87,15 @@ export default function OrderPage() {
     queryKey: key,
     queryFn: () => api<OrderDetailDto>('GET', path),
   });
-  const act: Act = async (action, body) => {
-    client.setQueryData(key, await api<OrderDetailDto>('POST', `${path}/${action}`, body));
-    await Promise.all(
+  const refreshOthers = () =>
+    Promise.all(
       ['orders', 'products', 'product', 'customers', 'customer', 'sales-summary'].map((resource) =>
         client.invalidateQueries({ queryKey: [resource, business.id] }),
       ),
     );
+  const act: Act = async (action, body) => {
+    client.setQueryData(key, await api<OrderDetailDto>('POST', `${path}/${action}`, body));
+    await refreshOthers();
   };
   const fulfil = useMutation({ mutationFn: (status: string) => act('fulfilment', { status }) });
 
@@ -175,6 +179,14 @@ export default function OrderPage() {
           </div>
         </dl>
       </Panel>
+      <OnlinePayment
+        order={order}
+        path={path}
+        onChange={async () => {
+          await refetch();
+          await refreshOthers();
+        }}
+      />
       {open && paymentStatus === 'unpaid' && can('payments:record') && <PaymentPanel act={act} />}
       <Panel title="Customer">
         <p>

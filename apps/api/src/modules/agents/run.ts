@@ -44,27 +44,40 @@ interface RunInput {
   run: AgentRun;
   system: string;
   history: HistoryMessage[];
+  /** Payment links that the agent got earlier in this conversation. */
+  paymentLinks?: string[];
   /** Receives validated input of a tool that the agent may use. */
   execute: (name: AgentToolName, input: unknown) => Promise<ToolOutcome>;
 }
 
-/** Whether a tool result contains an order that the business recorded as paid. */
+/** Whether a tool result contains an order that is recorded as paid. */
 const showsPaidOrder = (name: AgentToolName, output: unknown) =>
-  name === 'getOrderStatus' &&
+  (name === 'getOrderStatus' || name === 'verifyPaymentStatus') &&
   (output as { orders?: { paymentStatus: string }[] }).orders?.some(
     (o) => o.paymentStatus === 'paid',
   ) === true;
 
+/** From the result itself, or from the result of the same change made before. */
+export function paymentLinkOf(output: unknown): string | null {
+  const { url, result } = (output ?? {}) as { url?: unknown; result?: { url?: unknown } | null };
+  const link = url ?? result?.url;
+  return typeof link === 'string' ? link : null;
+}
+
 /** Runs an agent and records its tools, tokens and costs, whether or not it succeeds. */
 export async function performRun(
   ctx: AppContext,
-  { agent, run, system, history, execute }: RunInput,
+  { agent, run, system, history, paymentLinks = [], execute }: RunInput,
 ): Promise<AgentOutcome> {
   const provider = providerFor(ctx.ai, agent.model);
   if (!provider) throw new AiProviderError('The chosen AI model is not available', false);
   const usage: TokenUsage = { input: 0, cachedInput: 0, output: 0 };
   const used: { name: string; ok: boolean }[] = [];
-  const facts = { paidOrderSeen: false, rules: rulesFor(agent.type) };
+  const facts = {
+    paidOrderSeen: false,
+    paymentLinks: new Set(paymentLinks),
+    rules: rulesFor(agent.type),
+  };
   const sources = new Set<string>();
   let handoff: Handoff | null = null;
   // Offering a search without sources would only waste a step.
@@ -84,6 +97,10 @@ export async function performRun(
     if (!parsed.success) return { output: z.prettifyError(parsed.error), isError: true };
     const result = await execute(allowed, parsed.data);
     if (!result.isError && showsPaidOrder(allowed, result.output)) facts.paidOrderSeen = true;
+    if (!result.isError && allowed === 'generatePaymentLink') {
+      const link = paymentLinkOf(result.output);
+      if (link) facts.paymentLinks.add(link);
+    }
     if (!result.isError && allowed === 'searchKnowledge') {
       const { passages } = result.output as { passages: { title: string }[] };
       for (const { title } of passages) sources.add(title);

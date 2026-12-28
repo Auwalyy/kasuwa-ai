@@ -38,6 +38,10 @@ const ACTION_LABELS: Record<string, string> = {
   'order.payment_recorded': 'recorded a payment',
   'order.refund_recorded': 'recorded a refund',
   'order.cancelled': 'cancelled an order',
+  'payment_account.connected': 'connected a payment account',
+  'payment_account.updated': 'updated a payment account',
+  'payment_account.disconnected': 'disconnected a payment account',
+  'payment.problem_resolved': 'solved a payment problem',
 };
 
 function SetupPanel() {

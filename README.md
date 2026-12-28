@@ -1,8 +1,8 @@
 # KASUWA AI
 
 The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders,
-the shared inbox, AI agents and the knowledge base work. WhatsApp is built but has not been tested with a real number.
-Other channels, online payments and billing are not built yet. See
+the shared inbox, AI agents and the knowledge base work. WhatsApp and online payments are built but have not been
+tested with real accounts. Other channels, automations, analytics and billing are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 
 ## Run it locally
@@ -32,7 +32,7 @@ For AI agents, add an AI key to `.env` and restart the API.
 | `npm run test:e2e`  | Browser tests, desktop and mobile. First: `npx playwright install chromium` |
 | `npm run build`     | Production builds                                                           |
 
-`npm run eval:ai -w @kasuwa/api -- [model ...]` asks real models 17 questions in English, Pidgin and Hausa.
+`npm run eval:ai -w @kasuwa/api -- [model ...]` asks real models 23 questions in English, Pidgin and Hausa.
 `npm run eval:search -w @kasuwa/api` measures whether questions find the right document. Both need a key.
 The first one uses
 the keys in `.env` and costs a few US cents per model.
@@ -44,4 +44,5 @@ the keys in `.env` and costs a few US cents per model.
 - `packages/shared-types`: API types, roles and permissions
 - `packages/validators`: Zod schemas used by both apps
 - `docs`: [architecture](docs/architecture.md), [security](docs/security.md),
-  [deployment](docs/deployment.md), [WhatsApp](docs/whatsapp.md)
+  [deployment](docs/deployment.md), [WhatsApp](docs/whatsapp.md),
+  [online payments](docs/payments.md)

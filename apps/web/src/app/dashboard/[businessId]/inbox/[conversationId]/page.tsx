@@ -10,6 +10,7 @@ import { useBusiness } from '@/components/dashboard/business-context';
 import { AgentBar } from '@/components/inbox/agent-bar';
 import { Composer } from '@/components/inbox/composer';
 import { Controls } from '@/components/inbox/controls';
+import { FollowUps } from '@/components/inbox/follow-ups';
 import { MessageList } from '@/components/inbox/message-list';
 import { buttonVariants } from '@/components/ui/button';
 import { LoadError, Skeleton } from '@/components/ui/feedback';
@@ -54,6 +55,7 @@ export default function ConversationPage() {
       client.invalidateQueries({ queryKey: key }),
       client.invalidateQueries({ queryKey: ['agent-actions', business.id] }),
       client.invalidateQueries({ queryKey: ['conversations', business.id] }),
+      client.invalidateQueries({ queryKey: ['follow-ups', path] }),
       client.invalidateQueries({
         queryKey: [`conversations/${conversationId}/messages`, business.id],
       }),
@@ -120,6 +122,7 @@ export default function ConversationPage() {
         />
       )}
       <AgentBar conversation={conversation} path={path} onChange={reload} />
+      <FollowUps path={path} writable={writable} onChange={reload} />
       <MessageList conversationId={conversationId} path={path} />
       {writable && <Composer path={path} replyUntil={conversation.replyUntil} onSent={reload} />}
     </section>

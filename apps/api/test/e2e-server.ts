@@ -14,7 +14,10 @@ import { GraphApi } from '../src/modules/whatsapp/graph-api.js';
 import { WhatsAppAdapter } from '../src/modules/whatsapp/whatsapp.js';
 import { SecretBox } from '../src/utils/secret-box.js';
 import { fakeEmbedder } from './fake-embedder.js';
+import { flutterwave } from '../src/modules/payments/flutterwave.js';
+import { paystack } from '../src/modules/payments/paystack.js';
 import { FakeGraph } from './fake-graph.js';
+import { FakePay } from './fake-pay.js';
 
 const replSet = await MongoMemoryReplSet.create({
   replSet: { count: 1, storageEngine: 'wiredTiger' },
@@ -85,6 +88,7 @@ const graphFetch = ((input: string, init?: RequestInit) => {
   }
   return graph.fetch(input, init);
 }) as typeof fetch;
+const pay = new FakePay();
 const whatsapp = {
   graph: new GraphApi(graphFetch),
   secrets: new SecretBox(randomBytes(32).toString('base64')),
@@ -97,6 +101,10 @@ const server = createApp({
   ai: { gemini: ai },
   embedder: fakeEmbedder(),
   whatsapp,
+  payments: {
+    providers: { paystack: paystack(pay.fetch), flutterwave: flutterwave(pay.fetch) },
+    secrets: whatsapp.secrets,
+  },
   realtime,
   logger,
   background: new BackgroundTasks(logger),
@@ -106,6 +114,14 @@ server.keepAliveTimeout = KEEP_ALIVE_MS;
 realtime.attach(server);
 
 createServer((req, res) => {
+  // Plays the customer on the payment page of the provider.
+  const paid = /^\/paid\/([\w-]+)$/.exec(req.url ?? '')?.[1];
+  if (paid) {
+    const at = pay.transactions.findIndex((t) => t.reference === paid);
+    if (at >= 0) pay.pay({}, at);
+    res.writeHead(at >= 0 ? 200 : 404).end();
+    return;
+  }
   const text = outbox.get(decodeURIComponent(req.url?.slice(1) ?? ''));
   res.writeHead(text ? 200 : 404).end(text);
 }).listen(4101);

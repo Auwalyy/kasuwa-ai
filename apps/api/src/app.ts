@@ -20,6 +20,9 @@ import { invitationRoutes } from './modules/invitations/invitation.routes.js';
 import { knowledgeRoutes } from './modules/knowledge/knowledge.routes.js';
 import { membershipRoutes } from './modules/memberships/membership.routes.js';
 import { orderRoutes } from './modules/orders/order.routes.js';
+import { followUpRoutes } from './modules/follow-ups/follow-up.routes.js';
+import { paymentRoutes } from './modules/payments/payment.routes.js';
+import { paymentWebhooks } from './modules/payments/webhook.routes.js';
 import { productRoutes } from './modules/products/product.routes.js';
 import { whatsAppWebhooks } from './modules/whatsapp/webhook.routes.js';
 import { whatsAppRoutes } from './modules/whatsapp/whatsapp.routes.js';
@@ -53,7 +56,8 @@ export function createApp(ctx: AppContext): Express {
         req: (req: { id: unknown; method: string; url: string }) => ({
           id: req.id,
           method: req.method,
-          url: req.url,
+          // The token of a payment link lets anyone who has it see and pay the order.
+          url: req.url.replace(/(\/pay\/)[\w-]+/, '$1[redacted]'),
         }),
         res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
       },
@@ -84,10 +88,13 @@ export function createApp(ctx: AppContext): Express {
   agentRoutes(api, ctx);
   knowledgeRoutes(api, ctx);
   whatsAppRoutes(api, ctx);
+  paymentRoutes(api, ctx);
+  followUpRoutes(api, ctx);
   const openApi = buildOpenApi(api.docs);
 
   // Comes first: the signature covers the unparsed body, and the limits for browsers do not fit.
   app.use('/api/v1/webhooks/whatsapp', whatsAppWebhooks(ctx));
+  app.use('/api/v1/webhooks/payments', paymentWebhooks(ctx));
 
   // There is deliberately no CORS middleware: the web app calls the API through its own origin.
   app.use(

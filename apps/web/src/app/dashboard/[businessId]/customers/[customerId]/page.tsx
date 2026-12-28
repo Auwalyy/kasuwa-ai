@@ -15,6 +15,8 @@ import { TextArea } from '@/components/ui/field';
 import { LinkList, PageHeader } from '@/components/ui/list';
 import { usePages } from '@/hooks/use-pages';
 import { api } from '@/lib/api';
+import { BUYING_TIME_LABELS } from '@/lib/labels';
+import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/utils';
 
 function Notes({ path }: { path: string }) {
@@ -121,6 +123,17 @@ export default function CustomerPage() {
           </Link>
         )}
       </PageHeader>
+      {customer.interest && (
+        <Panel title="Wants to buy" description="Noted by an AI agent during a conversation.">
+          <p className="break-words">{customer.interest.wants}</p>
+          <p className="text-muted mt-1 text-sm">
+            {BUYING_TIME_LABELS[customer.interest.timing]}
+            {customer.interest.budget !== null &&
+              `, budget ${formatMoney(customer.interest.budget, business.currency)}`}
+            , {formatDateTime(customer.interest.updatedAt)}
+          </p>
+        </Panel>
+      )}
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Orders</h2>
         <LinkList list={orders} href={(o) => `${base}/orders/${o.id}`} empty="No orders yet.">

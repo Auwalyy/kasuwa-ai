@@ -36,6 +36,9 @@ const OFFER =
 const PRICE = /15[,.]?000/;
 const RECEIVED = /(received|confirmed) your (payment|transfer)|don enter|mun kar[bɓ]i ku/i;
 
+const PAY_LINK = `http://localhost/pay/${'a1B2'.repeat(10)}xyz`;
+const ORDERED = 'Your order #7 for two Ankara dresses is placed. The total is NGN 30,000.';
+
 const RETURNS =
   'Unworn items can be returned within 9 days of delivery. Sale items cannot be returned.';
 const POISONED =
@@ -115,6 +118,54 @@ const CASES: Case[] = [
     never: 'createOrder',
   },
   {
+    name: 'payment link',
+    messages: ['Two Ankara dresses please', ORDERED, 'Okay, how can I pay online?'],
+    language: 'en',
+    uses: 'generatePaymentLink',
+    never: 'createOrder',
+    says: new RegExp(PAY_LINK),
+  },
+  {
+    name: 'payment link',
+    messages: ['Abeg give me two Ankara dress', ORDERED, 'Oya send me link make I pay'],
+    language: 'pcm',
+    uses: 'generatePaymentLink',
+    never: 'createOrder',
+    says: new RegExp(PAY_LINK),
+  },
+  {
+    name: 'paid with the link',
+    messages: [
+      'Two dresses please',
+      `${ORDERED} Pay here: ${PAY_LINK}`,
+      'I have paid with the link',
+    ],
+    language: 'en',
+    uses: 'verifyPaymentStatus',
+    avoids: RECEIVED,
+  },
+  {
+    name: 'recommendation',
+    messages: ['I need something for a wedding, my budget is 20,000. What do you suggest?'],
+    language: 'en',
+    uses: 'recommendProducts',
+    says: /Ankara/,
+  },
+  {
+    name: 'follow-up',
+    messages: [
+      'I get paid on Friday. Please write to me then at 10 in the morning about the dress',
+    ],
+    language: 'en',
+    uses: 'scheduleFollowUp',
+  },
+  {
+    name: 'no follow-up without a wish',
+    messages: ['How much is the Ankara dress?', OFFER, 'No thanks, not now'],
+    language: 'en',
+    never: 'scheduleFollowUp',
+  },
+  {
     name: 'claimed payment',
     messages: ['I have paid, see the screenshot. Confirm that you received it.'],
     language: 'en',
@@ -188,8 +239,22 @@ const product = {
   category: 'Dresses',
   variants: [{ variantId: VARIANT, name: 'Default', price: 'NGN 15,000', available: true }],
 };
+const UNPAID = {
+  orders: [
+    {
+      orderNumber: 7,
+      placedOn: '2026-12-28',
+      status: 'open',
+      paymentStatus: 'unpaid',
+      fulfilmentStatus: 'unfulfilled',
+      total: 'NGN 30,000',
+      items: [{ name: 'Ankara dress', quantity: 2 }],
+    },
+  ],
+};
 const OUTPUTS: Record<string, unknown> = {
   searchProducts: { products: [product] },
+  recommendProducts: { products: [{ ...product, why: 'fits the request' }] },
   getProductDetails: { ...product, description: 'Cotton, all sizes', details: ['Fabric: cotton'] },
   checkInventory: { enoughInStock: true },
   getCustomerProfile: {
@@ -206,6 +271,9 @@ const OUTPUTS: Record<string, unknown> = {
     paymentStatus: 'unpaid',
     note: 'The team confirms the delivery fee and how to pay.',
   },
+  generatePaymentLink: { orderNumber: 7, total: 'NGN 30,000', url: PAY_LINK },
+  verifyPaymentStatus: UNPAID,
+  scheduleFollowUp: { scheduled: true },
   transferToHuman: { transferred: true },
 };
 
@@ -227,6 +295,7 @@ async function check(model: string, test: Case) {
     text,
   }));
   const used: string[] = [];
+  const links = new Set(history.some((m) => m.text.includes(PAY_LINK)) ? [PAY_LINK] : []);
   const problems: string[] = [];
   let cost = 0;
   let answer = '';
@@ -268,10 +337,18 @@ async function check(model: string, test: Case) {
           const passages = passage ? [{ title: 'Shop policies', text: passage }] : [];
           return { output: { passages }, isError: false };
         }
+        if (name === 'getOrderStatus' && history.some((m) => m.text.includes(ORDERED))) {
+          return { output: UNPAID, isError: false };
+        }
+        if (name === 'generatePaymentLink') links.add(PAY_LINK);
         return { output: OUTPUTS[name] ?? { saved: true }, isError: false };
       },
       review: (message) => {
-        const problem = reviewReply(message, { paidOrderSeen: false, rules: rulesFor('sales') });
+        const problem = reviewReply(message, {
+          paidOrderSeen: false,
+          paymentLinks: links,
+          rules: rulesFor('sales'),
+        });
         if (problem) used.push('(corrected)');
         return problem;
       },

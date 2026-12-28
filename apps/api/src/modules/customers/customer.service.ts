@@ -1,4 +1,10 @@
-import type { CustomerDto, CustomerNoteDto, ImportResultDto, Page } from '@kasuwa/shared-types';
+import type {
+  CustomerDto,
+  CustomerInterestDto,
+  CustomerNoteDto,
+  ImportResultDto,
+  Page,
+} from '@kasuwa/shared-types';
 import {
   createCustomerSchema,
   type CreateCustomerInput,
@@ -14,6 +20,7 @@ import { contains, toPage } from '../../utils/query.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { AgentActionModel } from '../agents/agent.model.js';
 import { ConversationModel, MessageModel } from '../conversations/conversation.model.js';
+import { FollowUpModel } from '../follow-ups/follow-up.model.js';
 import { OrderModel } from '../orders/order.model.js';
 import type { UserDocument } from '../users/user.model.js';
 import { CustomerModel, CustomerNoteModel, type Customer } from './customer.model.js';
@@ -29,6 +36,14 @@ const toDto = (c: Customer): CustomerDto => ({
   language: c.language,
   leadStatus: c.leadStatus,
   tags: c.tags,
+  interest: c.interest
+    ? {
+        wants: c.interest.wants,
+        budget: c.interest.budget ?? null,
+        timing: c.interest.timing,
+        updatedAt: c.interest.updatedAt.toISOString(),
+      }
+    : null,
   createdAt: c.createdAt.toISOString(),
 });
 
@@ -115,6 +130,35 @@ export async function updateCustomer(
   }
 }
 
+/**
+ * Records what the customer wants to buy. Whether that makes them a qualified lead is a fixed rule:
+ * they know what they want, and want it soon. Someone who has paid stays a customer.
+ */
+export async function saveInterest(
+  tenant: BusinessContext,
+  id: string,
+  interest: Omit<CustomerInterestDto, 'updatedAt'>,
+): Promise<CustomerDto> {
+  const { businessId } = tenant;
+  const isSoon = interest.timing === 'now' || interest.timing === 'this_week';
+  const filter = { businessId, _id: id };
+  const customer = await CustomerModel.findOneAndUpdate(
+    filter,
+    { interest: { ...interest, updatedAt: new Date() } },
+    { returnDocument: 'after', runValidators: true },
+  ).lean();
+  if (!customer) throw notFound('Customer');
+  // The old status is part of the filter, so a payment at the same moment is not overwritten.
+  await CustomerModel.updateOne(
+    {
+      ...filter,
+      leadStatus: { $in: isSoon ? ['new', 'contacted', 'lost'] : ['new', 'lost'] },
+    },
+    { leadStatus: isSoon ? 'qualified' : 'contacted' },
+  );
+  return getCustomer(tenant, id);
+}
+
 /** Erases the person. Their orders stay for the accounts, without anything that identifies them. */
 export async function deleteCustomer(
   { businessId }: TenantContext,
@@ -128,6 +172,7 @@ export async function deleteCustomer(
     await MessageModel.deleteMany({ businessId, customerId: id }, { session });
     await ConversationModel.deleteMany({ businessId, customerId: id }, { session });
     await AgentActionModel.deleteMany({ businessId, customerId: id }, { session });
+    await FollowUpModel.deleteMany({ businessId, customerId: id }, { session });
     await OrderModel.updateMany(
       { businessId, 'customer.id': customer._id },
       {

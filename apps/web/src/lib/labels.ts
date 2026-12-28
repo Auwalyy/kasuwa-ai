@@ -5,8 +5,10 @@ import type {
   AgentToolName,
   AgentType,
   Channel,
+  CustomerInterestDto,
   KnowledgeSourceDto,
   OrderDto,
+  PaymentProblem,
   WhatsAppConnectionDto,
 } from '@kasuwa/shared-types';
 import type { LeadStatus } from '@kasuwa/validators';
@@ -60,7 +62,12 @@ export const TOOL_LABELS: Record<AgentToolName, string> = {
   saveCustomerDetails: 'Save the customer’s name and location',
   addCustomerNote: 'Write private customer notes',
   updateLeadStatus: 'Update the lead status',
+  recommendProducts: 'Recommend products that are in stock',
+  qualifyLead: 'Record what the customer wants, their budget and when',
   createOrder: 'Create orders',
+  generatePaymentLink: 'Send payment links for orders',
+  verifyPaymentStatus: 'Ask Paystack or Flutterwave whether an order was paid',
+  scheduleFollowUp: 'Write again later, if the customer agreed',
   getOrderStatus: 'See the customer’s orders and payment status',
   getSalesSummary: 'See the 30-day sales summary',
   listRecentOrders: 'See recent orders',
@@ -82,6 +89,23 @@ export const WHATSAPP_STATUS_LABELS: Record<WhatsAppConnectionDto['status'], str
   waiting_for_webhook: 'Waiting for the webhook',
   connected: 'Connected',
   error: 'Not working',
+};
+export const PAYMENT_PROBLEM_LABELS: Record<PaymentProblem, string> = {
+  underpaid: 'Paid too little, so the order is still unpaid',
+  already_paid: 'Paid a second time',
+  order_cancelled: 'Paid after the order was cancelled',
+  reversed: 'The payment was returned to the customer',
+};
+export const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  bank_transfer: 'Bank transfer',
+  cash: 'Cash',
+  pos: 'POS terminal',
+};
+export const BUYING_TIME_LABELS: Record<CustomerInterestDto['timing'], string> = {
+  now: 'Wants it now',
+  this_week: 'Wants it this week',
+  later: 'Wants it later',
+  unknown: 'Has not said when',
 };
 export const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));

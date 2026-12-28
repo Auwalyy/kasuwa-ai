@@ -1,3 +1,4 @@
+import { BUYING_TIMES } from '@kasuwa/shared-types';
 import { LANGUAGES, LEAD_STATUSES } from '@kasuwa/validators';
 import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 import { tenantScoped } from '../../database/tenant-plugin.js';
@@ -20,6 +21,19 @@ const customerSchema = new Schema(
     language: { type: String, enum: Object.keys(LANGUAGES), default: 'en' },
     leadStatus: { type: String, enum: LEAD_STATUSES, default: 'new' },
     tags: { type: [String], default: [] },
+    /** What an agent learned about what the customer wants to buy. */
+    interest: {
+      type: new Schema(
+        {
+          wants: { type: String, required: true },
+          budget: { type: Number, default: null },
+          timing: { type: String, enum: BUYING_TIMES, required: true },
+          updatedAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
   },
   { timestamps: true },
 );

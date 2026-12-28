@@ -28,6 +28,12 @@ export default function OrdersPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Orders">
+        <Link
+          href={`${base}/payments`}
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
+          Payments
+        </Link>
         {can('orders:write') && (
           <Link href={`${base}/new`} className={buttonVariants({ size: 'sm' })}>
             New order

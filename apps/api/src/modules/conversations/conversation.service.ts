@@ -19,6 +19,7 @@ import { AppError, notFound } from '../../utils/errors.js';
 import { contains, toPage } from '../../utils/query.js';
 import { scheduleAgent } from '../agents/conversation-runner.js';
 import { CustomerModel } from '../customers/customer.model.js';
+import { finishDue } from '../follow-ups/follow-up.service.js';
 import { MembershipModel } from '../memberships/membership.model.js';
 import { UserModel, type UserDocument } from '../users/user.model.js';
 import {
@@ -390,6 +391,7 @@ export async function sendReply(
         { session, returnDocument: 'before' },
       ).lean();
       if (!conversation) throw notFound('Conversation');
+      await finishDue(session, businessId, id);
       if (!conversation.assigneeId) {
         // Answering means taking the conversation, so that two people do not answer it.
         await ConversationModel.updateOne(

@@ -13,7 +13,8 @@ Last updated: 28 December 2026. **Not ready for production.**
 | 7. AI infrastructure            | Implemented and tested. Gemini tested live, others not     |
 | 8. Knowledge and search         | Implemented and tested, also live with Gemini              |
 | 9. WhatsApp                     | Implemented, tested with imitated answers. No real number  |
-| 10 to 15                        | Not implemented                                            |
+| 10. Sales and payments          | Implemented, tested with imitated answers. No real account |
+| 11 to 15                        | Not implemented                                            |
 | 16. Production readiness        | Not implemented, apart from the notes in `docs/`           |
 
 ## Done
@@ -31,19 +32,24 @@ Last updated: 28 December 2026. **Not ready for production.**
   refunds, cancellation, history, 30-day sales figures.
 - **Inbox:** conversations, replies with retry, private notes, assignment, priority, tags, resolution, unread
   counts, search, live updates.
-- **AI agents:** five types, settings, test chat, activation, 12 tools, approval of orders, pause and handoff in the
+- **AI agents:** five types, settings, test chat, activation, 18 tools, approval of orders and payment
+  links, pause and handoff in the
   inbox, retries, activity, costs and a monthly budget. Gemini, Claude and OpenAI models.
 - **Knowledge base:** PDF, DOCX, TXT and MD files, written texts, editing, deletion, search in three languages,
   selection per agent, and a record of which documents an answer used.
 - **WhatsApp:** connection with checked and encrypted credentials, signed webhooks, delivery and read states,
   24-hour window, approved service templates, received files, changed numbers, answers by agents.
+- **Sales:** recommendations from stock and real orders, qualification of leads, agreed follow-ups by agents and
+  reminders for the team.
+- **Online payments:** Paystack and Flutterwave accounts, payment links and page, confirmation by the provider only,
+  signed webhooks, regular checks, payment history, and a list of money that needs a decision.
 - **Web:** home and pricing pages, account pages, onboarding, overview, team and settings.
 
 ## Evidence, 28 December 2026
 
-- API: 216 of 216 tests pass against a real MongoDB replica set.
+- API: 264 of 264 tests pass against a real MongoDB replica set.
 - Web: 14 of 14 unit tests pass (amounts, CSV, redirects).
-- Browser: 24 of 24 tests pass on desktop and mobile Chromium, against production builds.
+- Browser: 28 of 28 tests pass on desktop and mobile Chromium, against production builds.
 - Protections were removed from temporary copies of the API: six for accounts and tenancy, seven for
   orders, stock and money, nine for the inbox. Tests failed for the affected areas.
 - For AI agents, 22 protections were removed one at a time. Tests caught 16 at first. Tests were added for five more.
@@ -73,8 +79,18 @@ Last updated: 28 December 2026. **Not ready for production.**
   This also showed that nobody learned when an order was approved after the 24-hour window. Such a conversation is
   now marked for a person.
 
+- For payments, sales tools and follow-ups, 40 protections were removed one at a time. Tests caught 32 at first and all
+  40 after tests were added.
+- Live evaluation with the new sales tools, 23 cases, 3.5 Flash-Lite: 21 passed. In one miss the model used the normal
+  product search instead of recommendations and gave a correct answer. In the other it refused an attempt to change its
+  rules but did not report the language. Payment links were copied exactly in both cases, and a claimed payment was
+  checked and not confirmed. The average cost was $0.0025 per answer.
+
 ## Not verified
 
+- **Paystack and Flutterwave themselves.** There are no keys, not even for test mode. Flutterwave's current pages describe
+  a newer API version, and the one used here (version 3) was taken from its documentation, SDK and plugin.
+- The new sales tools with models other than Gemini 3.5 Flash-Lite.
 - **WhatsApp with Meta itself.** There are no credentials. Requests and answers follow Meta's documentation, and some
   details, such as the listing of templates and the registration of numbers, may differ in practice.
 
@@ -103,7 +119,6 @@ Last updated: 28 December 2026. **Not ready for production.**
 
 ## Remaining in phase 7
 
-- Follow-ups and payment links belong to phases 10 and 11.
 - Agents can be paused but not deleted.
 
 ## Remaining in phase 8
@@ -119,6 +134,11 @@ Last updated: 28 December 2026. **Not ready for production.**
 - Templates with pictures or variable links, several numbers per business, and files sent by the team.
 - Connecting without an own Meta app (Embedded Signup). KASUWA AI has to become a Meta Tech Provider first.
 
+## Remaining in phase 10
+
+- Automatic refunds, instalments, and delivery fees that are added later.
+- Flutterwave's refunds and disputes are not noticed. See `docs/payments.md`.
+
 ## Credentials needed later
 
 | For                    | Phase  | Needed                                       |
@@ -127,11 +147,10 @@ Last updated: 28 December 2026. **Not ready for production.**
 | AI                     | launch | A Gemini key from a project with billing     |
 | File storage           | later  | A storage bucket, for product images         |
 | WhatsApp and Instagram | 9, 12  | Meta app, business verification, permissions |
-| Payments               | 10, 14 | Paystack and Flutterwave test keys           |
+| Payments               | now    | Paystack and Flutterwave test keys           |
 
 Meta business verification depends on Meta's review, so it is worth starting early.
 
 ## Next step
 
-Phase 10: recommendations, qualification, payment links and verified payments. It can be built with imitated answers.
-Real test payments need Paystack and Flutterwave test keys.
+Phase 11: automations with triggers, conditions, actions and a scheduler. It needs no new credentials.

@@ -5,6 +5,8 @@ import { emailSchema, emptyToNull, optionalText } from './common.js';
 export * from './agents.js';
 export * from './knowledge.js';
 export * from './whatsapp.js';
+export * from './payments.js';
+export * from './follow-ups.js';
 export * from './commerce.js';
 export * from './inbox.js';
 export { emailSchema, objectIdSchema, pageQuerySchema, type PageQuery } from './common.js';

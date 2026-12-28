@@ -53,6 +53,10 @@ model in `src/scripts/create-indexes.ts`, and add its endpoints to the cross-ten
 | `knowledgesources`           | yes          | The text and the state of processing.                            |
 | `knowledgechunks`            | yes          | Parts of a source with their vectors.                            |
 | `embeddingcharges`           | yes          | Cost of vectors, counted in the monthly budget.                  |
+| `paymentaccounts`            | yes          | One per business and provider. Keys are encrypted.               |
+| `paymentlinks`               | yes          | One per order. The token is the customer's permission.           |
+| `paymentattempts`            | yes          | Each payment page opened at a provider, and what came of it.     |
+| `followups`                  | yes          | Reminders to write to a customer again.                          |
 | `whatsappconnections`        | yes          | One per business and per number. Credentials are encrypted.      |
 | `earlystatuses`              | yes          | Delivery reports that came before their message. TTL index.      |
 | `ratelimits`                 | no           | Fixed-window counters. TTL index.                                |
@@ -68,6 +72,15 @@ changes also increment a counter on the business, so two owners cannot leave at 
   content is refused. AI agents must use one key per intended order.
 - Status changes include the expected current status in the update, so simultaneous changes cannot both win.
 - Revenue is the total of orders paid in the period and not refunded.
+
+## Online payments
+
+- The rules for confirming payments are in [Online payments](payments.md). `confirmAttempt` is the only code that lets a
+  provider settle an order. Everything else can only cause it to ask the provider.
+- An attempt is stored before the provider hears of it, so a payment can never be unknown here.
+- A payment settles an order once. The status of the attempt and of the order are part of the updates, in one
+  transaction. Money that does not fit stays on the attempt as a problem, and the order does not change.
+- To add a provider, implement `PaymentProvider` (`modules/payments/provider.ts`).
 
 ## Conversations
 
@@ -104,8 +117,13 @@ changes also increment a counter on the business, so two owners cannot leave at 
 - **Tools** (`modules/agents/tools.ts`) are the only way to data. The server decides the business and the customer,
   validates the input and removes fields that are not listed. Changes are recorded as `AgentAction` first. Its ID is
   the idempotency key, so repeating a change is safe.
-- **Approval:** orders wait for the team by default. Approving needs the permission that the change itself needs.
-- Tools for payments, refunds, discounts and cancellations do not exist. Those services require a signed-in user.
+- **Approval:** orders and payment links wait for the team by default. Approving needs the permission that the change itself needs.
+- Tools for recording payments, refunds, discounts and cancellations do not exist. Those services require a signed-in user.
+- **Payment links:** a reply with a payment link that the server did not make for this conversation is blocked.
+- **Recommendations** follow stock, budget, matching words and real orders. **Lead status** follows a fixed rule. The
+  model only passes on what the customer said.
+- **Follow-ups** need the customer's agreement. When one is due, the agent writes. If it cannot, for example because
+  the 24-hour window is over, the team is asked to.
 - A change in behaviour needs a new test chat before the agent can be activated.
 - An agent stops at the monthly budget, at 30 runs per conversation and hour, and for messages older than 6 hours.
 

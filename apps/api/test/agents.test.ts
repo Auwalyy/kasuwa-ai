@@ -590,7 +590,7 @@ describe('managing agents', () => {
     expect(await get()).toMatchObject({
       status: 'draft',
       tested: false,
-      approvalTools: ['createOrder'],
+      approvalTools: ['createOrder', 'generatePaymentLink'],
     });
     await owner.post(`${path}/activate`).expect(409);
     await test(owner, path);

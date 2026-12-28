@@ -1,24 +1,43 @@
-import type { AgentToolName, KnowledgePassageDto, Permission } from '@kasuwa/shared-types';
+import {
+  BUYING_TIMES,
+  type AgentToolName,
+  type KnowledgePassageDto,
+  type Permission,
+} from '@kasuwa/shared-types';
 import { createOrderSchema } from '@kasuwa/validators';
 import type { Types } from 'mongoose';
 import { z } from 'zod';
+import type { AppContext } from '../../context.js';
 import type { Actor, BusinessContext } from '../../middleware/request-types.js';
 import { AppError, notFound } from '../../utils/errors.js';
+import { money } from '../../utils/money.js';
+import { BusinessModel } from '../businesses/business.model.js';
+import { ConversationModel } from '../conversations/conversation.model.js';
 import * as customers from '../customers/customer.service.js';
+import { createFollowUp } from '../follow-ups/follow-up.service.js';
 import * as orders from '../orders/order.service.js';
+import { checkOrder, linkForCustomer } from '../payments/checkout.service.js';
 import { VariantModel } from '../products/product.model.js';
 import * as products from '../products/product.service.js';
+import { recommend } from '../products/recommend.js';
+import { fromLocalTime } from './hours.js';
 
 const MAX_RESULTS = 8;
 const MAX_UNPAID_ORDERS = 3;
 const LOW_STOCK = 5;
+const MAX_RECOMMENDATIONS = 4;
+const MAX_FOLLOW_UP_AHEAD = 30 * 86_400_000;
+/** Nobody wants a business message at night. */
+const FOLLOW_UP_HOURS = { from: '08:00', to: '20:00' };
 
 export interface ToolContext {
+  app: AppContext;
   tenant: BusinessContext;
   /** Shown as the author of changes. */
   actor: Actor;
   /** The customer of the conversation. Tools never take a customer from the model. */
   customerId: string | null;
+  conversationId: string | null;
   /** Identifies one intended change, however often it is attempted. */
   idempotencyKey: string;
   /** Searches the sources chosen for the agent. */
@@ -41,12 +60,17 @@ interface Tool<I, O> {
 const tool = <I, O>(definition: Tool<I, O>) => definition as Tool<unknown, unknown>;
 
 const id = z.string().regex(/^[a-f\d]{24}$/i, 'Use an ID from a previous tool result');
-const money = (amount: number, currency: string) =>
-  `${currency} ${(amount / 100).toLocaleString('en-NG')}`;
 
 function customerOf({ customerId }: ToolContext): string {
   if (!customerId) throw notFound('Customer');
   return customerId;
+}
+
+async function conversationOf({ tenant: { businessId }, conversationId }: ToolContext) {
+  const conversation =
+    conversationId && (await ConversationModel.findOne({ businessId, _id: conversationId }).lean());
+  if (!conversation) throw notFound('Conversation');
+  return conversation;
 }
 
 const variantOutput = z.object({
@@ -196,6 +220,40 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
       return { enoughInStock: variant.quantity >= quantity };
     },
   }),
+  recommendProducts: tool({
+    description:
+      'Suggest products that are in stock and within the budget, best first. Put what the customer ' +
+      'wants in "wants" as plain words, such as "red dress". To add something to a purchase, give ' +
+      'the productId that they are buying in "withProductId". Use null for what is unknown.',
+    permission: 'products:read',
+    input: z.object({
+      wants: z.string().trim().max(200).nullable(),
+      maxPrice: z
+        .number()
+        .positive()
+        .max(1_000_000_000)
+        .nullable()
+        .describe('Highest price of one piece, in whole currency such as naira'),
+      withProductId: id.nullable(),
+    }),
+    output: z.object({
+      products: z.array(productOutput.extend({ why: z.string() })),
+    }),
+    async run({ tenant }, { wants, maxPrice, withProductId }) {
+      const found = await recommend(tenant, {
+        wants,
+        maxPrice: maxPrice === null ? null : Math.round(maxPrice * 100),
+        withProductId,
+        limit: MAX_RECOMMENDATIONS,
+      });
+      return {
+        products: found.map(({ product, reason }) => ({
+          ...toProduct(product, tenant.currency),
+          why: reason,
+        })),
+      };
+    },
+  }),
   getCustomerProfile: tool({
     description: 'See what is known about this customer: name, location, language, latest orders.',
     permission: 'customers:read',
@@ -245,6 +303,30 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
       return { saved: true as const };
     },
     summary: async () => 'Note about the customer',
+  }),
+  qualifyLead: tool({
+    description:
+      'Record what the customer wants to buy, their budget and when they want it, once you know. ' +
+      'Never guess: use null or "unknown". Ask at most one question at a time about this.',
+    permission: 'customers:write',
+    input: z.object({
+      wants: z.string().trim().min(2).max(300),
+      budget: z
+        .number()
+        .positive()
+        .max(1_000_000_000)
+        .nullable()
+        .describe('In whole currency such as naira'),
+      timing: z.enum(BUYING_TIMES),
+    }),
+    output: z.object({ leadStatus: z.string() }),
+    run: (ctx, { wants, budget, timing }) =>
+      customers.saveInterest(ctx.tenant, customerOf(ctx), {
+        wants,
+        budget: budget === null ? null : Math.round(budget * 100),
+        timing,
+      }),
+    summary: async (_ctx, { wants }) => `Wants to buy: ${wants}`,
   }),
   updateLeadStatus: tool({
     description:
@@ -296,7 +378,7 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
       );
       return {
         ...toOrder(order),
-        note: 'Unpaid. The team confirms the delivery fee and how to pay.',
+        note: 'Unpaid. The total does not include delivery. The team confirms the delivery fee.',
       };
     },
     summary: describeOrder,
@@ -318,6 +400,80 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
       });
       return { orders: found.items.map(toOrder) };
     },
+  }),
+  generatePaymentLink: tool({
+    description:
+      'Get the link where this customer can pay an unpaid order online. Copy the link exactly. ' +
+      'The amount is the total of the order, without anything that was agreed later.',
+    permission: 'orders:write',
+    input: z.object({ orderNumber: z.number().int().positive() }),
+    output: z.object({ orderNumber: z.number(), total: z.string(), url: z.string() }),
+    async run(ctx, { orderNumber }) {
+      // Customers must not get goods for a payment in test mode, which moves no money.
+      const allowTest = (await conversationOf(ctx)).channel === 'simulator';
+      const customerId = customerOf(ctx);
+      return linkForCustomer(ctx.app, ctx.tenant, ctx.actor, customerId, orderNumber, allowTest);
+    },
+    summary: async (_ctx, { orderNumber }) => `Payment link for order #${orderNumber}`,
+  }),
+  verifyPaymentStatus: tool({
+    description:
+      'Ask the payment provider now whether an order was paid online. Use this when the customer ' +
+      'says that they paid with the link. It does not see bank transfers to the business.',
+    permission: 'orders:read',
+    input: z.object({ orderNumber: z.number().int().positive() }),
+    output: z.object({ orders: z.array(orderOutput) }),
+    async run(ctx, { orderNumber }) {
+      const find = () =>
+        orders.listOrders(ctx.tenant, {
+          customerId: customerOf(ctx),
+          number: orderNumber,
+          limit: 1,
+        });
+      const [order] = (await find()).items;
+      if (!order) throw notFound('Order');
+      await checkOrder(ctx.app, ctx.tenant, order.id);
+      return { orders: (await find()).items.map(toOrder) };
+    },
+  }),
+  scheduleFollowUp: tool({
+    description:
+      'Write to this customer again at a later time, only if they asked for it or agreed to it. ' +
+      'If WhatsApp does not allow a message by then, the team is reminded instead.',
+    permission: 'conversations:write',
+    input: z.object({
+      date: z.iso.date().describe('YYYY-MM-DD, in the time zone of the business'),
+      time: z
+        .string()
+        .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+        .describe('HH:MM'),
+      about: z.string().trim().min(2).max(300),
+      customerAgreed: z
+        .literal(true)
+        .describe('true only if the customer asked for or agreed to it'),
+    }),
+    output: z.object({ scheduled: z.literal(true) }),
+    async run(ctx, { date, time, about }) {
+      const { businessId } = ctx.tenant;
+      const { timezone } = await BusinessModel.findById(businessId).orFail().lean();
+      const { from, to } = FOLLOW_UP_HOURS;
+      const due = fromLocalTime(date, time, timezone);
+      const ahead = due.getTime() - Date.now();
+      if (time < from || time > to || ahead <= 0 || ahead > MAX_FOLLOW_UP_AHEAD) {
+        throw new AppError(
+          400,
+          'VALIDATION_ERROR',
+          `Choose a time in the next 30 days, between ${from} and ${to}`,
+        );
+      }
+      const conversationId = (await conversationOf(ctx))._id.toString();
+      const input = { note: about, dueAt: due.toISOString() };
+      await createFollowUp(ctx.tenant, ctx.actor, conversationId, input, true);
+      return { scheduled: true as const };
+    },
+    summary: async (_ctx, { date, time, about }) => `Follow-up on ${date} at ${time}: ${about}`,
+    // A model words the same promise differently when it repeats itself.
+    identity: ({ date, time }) => ({ date, time }),
   }),
   getSalesSummary: tool({
     description: 'Orders, revenue, unpaid orders, new customers and conversations, last 30 days.',

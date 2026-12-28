@@ -49,12 +49,14 @@ export const PERMISSIONS = [
   'knowledge:write',
   /** Connect channels and see their settings. */
   'integrations:manage',
+  /** Decide which account receives the money of customers. For owners only. */
+  'payments:connect',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
   owner: PERMISSIONS,
-  admin: PERMISSIONS,
+  admin: PERMISSIONS.filter((p) => p !== 'payments:connect'),
   manager: [
     'business:read',
     'team:read',

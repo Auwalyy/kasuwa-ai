@@ -7,7 +7,10 @@ import { createLogger } from './config/logger.js';
 import type { AppContext } from './context.js';
 import { connectDatabase, disconnectDatabase } from './database/connection.js';
 import { sweepConversations } from './modules/agents/conversation-runner.js';
+import { sweepFollowUps } from './modules/follow-ups/follow-up.service.js';
 import { sweepKnowledge } from './modules/knowledge/processing.js';
+import { sweepPayments } from './modules/payments/confirm.js';
+import { createPayments } from './modules/payments/payments.js';
 import { WhatsAppAdapter, createWhatsApp } from './modules/whatsapp/whatsapp.js';
 import { BackgroundTasks } from './services/background-tasks.js';
 import { createMailer } from './services/mailer.js';
@@ -31,6 +34,7 @@ const ctx: AppContext = {
   mailer: createMailer(env, logger),
   channels: createChannels(env, whatsapp && new WhatsAppAdapter(whatsapp, logger)),
   whatsapp,
+  payments: createPayments(env),
   ai: createAiProviders(env),
   embedder: createEmbedder(env),
   realtime,
@@ -51,6 +55,8 @@ realtime.attach(server);
 const sweep = setInterval(() => {
   background.run('sweep conversations', () => sweepConversations(ctx));
   background.run('sweep knowledge', () => sweepKnowledge(ctx));
+  background.run('sweep payments', () => sweepPayments(ctx));
+  background.run('sweep follow-ups', () => sweepFollowUps(ctx));
 }, SWEEP_INTERVAL_MS);
 
 let stopping = false;

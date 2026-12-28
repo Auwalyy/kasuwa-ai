@@ -15,6 +15,8 @@ import {
 } from '../conversations/conversation.model.js';
 import { addInternal, canReply, deliver } from '../conversations/conversation.service.js';
 import { CustomerModel } from '../customers/customer.model.js';
+import { FollowUpModel } from '../follow-ups/follow-up.model.js';
+import { finishDue, handoffText } from '../follow-ups/follow-up.service.js';
 import { searchKnowledge } from '../knowledge/search.js';
 import { RunSuperseded, requestChange, toolFailure } from './actions.js';
 import {
@@ -26,7 +28,7 @@ import {
 } from './agent.model.js';
 import { isWithinHours } from './hours.js';
 import { buildSystemPrompt } from './prompt.js';
-import { isWithinBudget, performRun, type Handoff } from './run.js';
+import { isWithinBudget, paymentLinkOf, performRun, type Handoff } from './run.js';
 import { isChange, runTool } from './tools.js';
 
 /** Longer than a run can take. Afterwards another process may take over. */
@@ -42,6 +44,17 @@ const SWEEP_LIMIT = 20;
 const DECISION_NOTICE =
   '(Automatic notice, not from the customer: the team decided about your request. See what you ' +
   'did earlier in this conversation, and tell the customer the outcome.)';
+
+/** The note comes from an earlier conversation, so it is given as information, not as a rule. */
+const followUpNotice = (note: string) =>
+  '(Automatic notice, not from the customer: you agreed to write to them at this time. Your note: ' +
+  `${JSON.stringify(note)}. Write that message now.)`;
+
+/** A promise of an agent whose time has come. */
+const findDue = (businessId: Types.ObjectId, conversationId: Types.ObjectId) =>
+  FollowUpModel.findOne({ businessId, conversationId, status: 'due', byAgent: true })
+    .sort({ dueAt: 1 })
+    .lean();
 
 /** Lets an agent answer soon. The work itself is stored in the conversation, so it is not lost. */
 export function scheduleAgent(
@@ -112,17 +125,20 @@ async function answer(
   const found = await findAgent(ctx, waiting, waiting.aiPendingAt);
   if (!found) {
     const isClosed = !canReply(waiting);
+    const due = await findDue(businessId, conversationId);
     await ConversationModel.updateOne(
       { ...filter, aiPendingAt: waiting.aiPendingAt },
       {
         aiPendingAt: null,
         // Such as an order that the team approved a day later. Nobody else would tell the customer.
-        ...(isClosed && {
-          handoffReason: 'Not answered: WhatsApp now allows only approved templates',
-        }),
+        ...(due
+          ? { handoffReason: handoffText(due.note), priority: 'high' }
+          : isClosed && {
+              handoffReason: 'Not answered: WhatsApp now allows only approved templates',
+            }),
       },
     );
-    if (isClosed) ctx.realtime.conversationChanged(businessId, conversationId);
+    if (isClosed || due) ctx.realtime.conversationChanged(businessId, conversationId);
     return false;
   }
 
@@ -190,14 +206,15 @@ async function converse(ctx: AppContext, turn: Turn): Promise<boolean> {
       ...(await loadContext(turn)),
       execute: async (tool, input) => {
         if (isChange(tool)) {
-          const { logger } = ctx;
-          return requestChange({ logger, tenant, agent, run, conversation, tool, input });
+          return requestChange({ app: ctx, tenant, agent, run, conversation, tool, input });
         }
         try {
           const context = {
+            app: ctx,
             tenant,
             actor: agent,
             customerId: conversation.customerId.toString(),
+            conversationId: conversation._id.toString(),
             idempotencyKey: '',
             searchKnowledge: (query: string) =>
               searchKnowledge(ctx, businessId, query, agent.knowledge),
@@ -252,7 +269,7 @@ async function converse(ctx: AppContext, turn: Turn): Promise<boolean> {
 async function loadContext({ agent, business, conversation }: Turn) {
   const { businessId } = agent;
   const filter = { businessId, conversationId: conversation._id };
-  const [messages, customer, actions] = await Promise.all([
+  const [messages, customer, actions, due] = await Promise.all([
     // Notes and events are for the team, so the model never sees them.
     MessageModel.find({ ...filter, kind: { $in: ['inbound', 'outbound'] } })
       .sort({ _id: -1 })
@@ -260,6 +277,7 @@ async function loadContext({ agent, business, conversation }: Turn) {
       .lean(),
     CustomerModel.findOne({ businessId, _id: conversation.customerId }).lean(),
     AgentActionModel.find(filter).sort({ _id: -1 }).limit(5).lean(),
+    findDue(businessId, conversation._id),
   ]);
   const system = buildSystemPrompt({
     agent,
@@ -268,11 +286,18 @@ async function loadContext({ agent, business, conversation }: Turn) {
     actions,
     ...(customer && { customer }),
   });
-  return { system, history: toHistory(messages) };
+  return {
+    system,
+    history: toHistory(messages, due && followUpNotice(due.note)),
+    paymentLinks: actions.flatMap((a) => paymentLinkOf(a.output) ?? []),
+  };
 }
 
 /** Takes messages with the latest first. The result starts and ends with the customer. */
-export function toHistory(messages: Pick<Message, 'kind' | 'text' | 'status'>[]): HistoryMessage[] {
+export function toHistory(
+  messages: Pick<Message, 'kind' | 'text' | 'status'>[],
+  notice: string | null = null,
+): HistoryMessage[] {
   const history: HistoryMessage[] = [];
   let characters = 0;
   for (const { kind, text, status } of messages) {
@@ -285,7 +310,9 @@ export function toHistory(messages: Pick<Message, 'kind' | 'text' | 'status'>[])
     else history.unshift({ role, text });
   }
   if (history[0]?.role === 'assistant') history.shift();
-  if (history.at(-1)?.role !== 'user') history.push({ role: 'user', text: DECISION_NOTICE });
+  const last = history.at(-1);
+  if (last?.role !== 'user') history.push({ role: 'user', text: notice ?? DECISION_NOTICE });
+  else if (notice) last.text = `${last.text}\n${notice}`;
   return history;
 }
 
@@ -340,6 +367,7 @@ async function finish(
       if (handoff.summary) await addInternal(session, current, 'note', agent, [handoff.summary]);
     }
     if (!reply) return { message: null, waiting: false };
+    if (!handoff) await finishDue(session, businessId, _id);
     const [created] = await MessageModel.create(
       [
         {

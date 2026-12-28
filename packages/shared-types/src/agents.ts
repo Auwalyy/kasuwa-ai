@@ -14,8 +14,8 @@ export const audienceOf = (type: AgentType): AgentAudience =>
   type === 'operations' || type === 'business_intelligence' ? 'team' : 'customers';
 
 /**
- * Everything an agent can do. There is deliberately no tool for discounts, payments, refunds or
- * cancellations. Transferring to a person is always available and is not listed here.
+ * Everything an agent can do. There is deliberately no tool for discounts, refunds, cancellations or
+ * for marking an order as paid. Transferring to a person is always available and is not listed here.
  */
 export const AGENT_TOOLS = {
   /** Searches only the sources that were chosen for the agent. */
@@ -23,12 +23,17 @@ export const AGENT_TOOLS = {
   searchProducts: ['customers', 'team'],
   getProductDetails: ['customers', 'team'],
   checkInventory: ['customers', 'team'],
+  recommendProducts: ['customers', 'team'],
   getCustomerProfile: ['customers'],
   saveCustomerDetails: ['customers'],
   addCustomerNote: ['customers'],
+  qualifyLead: ['customers'],
   updateLeadStatus: ['customers'],
   createOrder: ['customers'],
   getOrderStatus: ['customers'],
+  generatePaymentLink: ['customers'],
+  verifyPaymentStatus: ['customers'],
+  scheduleFollowUp: ['customers'],
   getSalesSummary: ['team'],
   listRecentOrders: ['team'],
   listLowStock: ['team'],
@@ -41,7 +46,10 @@ export const toolsFor = (type: AgentType): AgentToolName[] =>
   );
 
 /** Tools that can be set to wait until a team member approves. */
-export const APPROVABLE_TOOLS = ['createOrder'] as const satisfies readonly AgentToolName[];
+export const APPROVABLE_TOOLS = [
+  'createOrder',
+  'generatePaymentLink',
+] as const satisfies readonly AgentToolName[];
 export type ApprovableTool = (typeof APPROVABLE_TOOLS)[number];
 
 export const AGENT_TONES = ['friendly', 'professional', 'concise'] as const;
