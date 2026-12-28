@@ -76,6 +76,12 @@ const docxParts = (body: string) => ({
 });
 export const docx = (...paragraphs: string[]) =>
   zip(docxParts(paragraphs.map((p) => `<w:p><w:r><w:t>${p}</w:t></w:r></w:p>`).join('')));
-/** Less than 1 MB, unpacks to 200 MB and says that it is small. */
-export const zipBomb = () =>
-  zip({ ...docxParts(''), 'word/media/big.xml': Buffer.alloc(200 * 1024 * 1024) }, 1000);
+/** A readable document of less than 1 MB with an entry that unpacks to 60 MB. */
+export const zipBomb = (statedSize?: number) =>
+  zip(
+    {
+      ...docxParts('<w:p><w:r><w:t>Text that is long enough to be accepted.</w:t></w:r></w:p>'),
+      'word/media/big.xml': Buffer.alloc(60 * 1024 * 1024),
+    },
+    statedSize,
+  );

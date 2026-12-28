@@ -31,6 +31,17 @@
 - Customers are not told automatically that they talk to an AI. The agent says so when asked. Decide with legal advice
   whether a notice is needed.
 
+## Knowledge base
+
+- Files are accepted from members with permission only, up to 5 MB, and the content must match the file name.
+- They are read in a separate thread without access to the environment, with limits on time, memory, pages and
+  unpacked size. The memory limit does not cover everything a PDF can allocate, so give the container a memory limit.
+- There is no malware scanner. Files are not stored, opened or passed on, only their text is.
+- Every search is limited to one business and to the sources chosen for the agent. A customer can learn anything that
+  is in those sources.
+- Text in documents is treated as information, not as instructions. In a live test, the default model ignored a document
+  that told it to offer 50% off. This depends on the model, but no document can give an agent more access.
+
 ## Known gaps
 
 - Scripts are allowed inline by the content security policy, because Next.js static pages need it.

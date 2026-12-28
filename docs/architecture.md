@@ -50,6 +50,9 @@ model in `src/scripts/create-indexes.ts`, and add its endpoints to the cross-ten
 | `agents`                     | yes          | One active customer agent per channel, enforced by an index.     |
 | `agentruns`                  | yes          | One per answer, with tools, tokens and cost.                     |
 | `agentactions`               | yes          | Changes that agents made or asked for.                           |
+| `knowledgesources`           | yes          | The text and the state of processing.                            |
+| `knowledgechunks`            | yes          | Parts of a source with their vectors.                            |
+| `embeddingcharges`           | yes          | Cost of vectors, counted in the monthly budget.                  |
 | `ratelimits`                 | no           | Fixed-window counters. TTL index.                                |
 
 MongoDB must be a replica set, because changes that span documents use transactions. Membership
@@ -92,6 +95,20 @@ changes also increment a counter on the business, so two owners cannot leave at 
 - Tools for payments, refunds, discounts and cancellations do not exist. Those services require a signed-in user.
 - A change in behaviour needs a new test chat before the agent can be activated.
 - An agent stops at the monthly budget, at 30 runs per conversation and hour, and for messages older than 6 hours.
+
+## Knowledge base
+
+- An uploaded file is read in a worker thread, which is stopped after 20 seconds. Only its text is stored, so no file
+  storage is needed and no file is ever served again.
+- The text is split into parts of up to 1,200 characters. Each part is stored with a vector from the embedding model.
+  Processing is recorded on the source, and the sweep resumes it after a restart.
+- `Embedder` (`src/ai/embedder.ts`) hides the provider. Vectors of different models are never compared. After a change
+  of the model, the sweep renews all sources.
+- `VectorStore` (`modules/knowledge/vector-store.ts`) hides the storage. The current one compares a question with every
+  part of the chosen sources, which is exact and works on any MongoDB. This is why a business is limited to 100 sources
+  and 3,000 parts. The vectors are stored in a format that Atlas Vector Search accepts, for when more is needed.
+- Agents search with the `searchKnowledge` tool, and only in sources that were chosen for them. The titles of what they
+  read are recorded with each answer.
 
 ## Live updates
 

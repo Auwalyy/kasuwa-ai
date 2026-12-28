@@ -1,6 +1,6 @@
 # Development progress
 
-Last updated: 27 December 2026. **Not ready for production.**
+Last updated: 28 December 2026. **Not ready for production.**
 
 | Phase                           | Status                                                     |
 | ------------------------------- | ---------------------------------------------------------- |
@@ -11,7 +11,8 @@ Last updated: 27 December 2026. **Not ready for production.**
 | 5. Business operations          | Implemented and tested, except product images              |
 | 6. Communication infrastructure | Implemented and tested. No real channel is connected yet   |
 | 7. AI infrastructure            | Implemented and tested. Gemini tested live, others not     |
-| 8 to 15                         | Not implemented                                            |
+| 8. Knowledge and search         | Implemented and tested, also live with Gemini              |
+| 9 to 15                         | Not implemented                                            |
 | 16. Production readiness        | Not implemented, apart from the notes in `docs/`           |
 
 ## Done
@@ -31,13 +32,15 @@ Last updated: 27 December 2026. **Not ready for production.**
   counts, search, live updates.
 - **AI agents:** five types, settings, test chat, activation, 12 tools, approval of orders, pause and handoff in the
   inbox, retries, activity, costs and a monthly budget. Gemini, Claude and OpenAI models.
+- **Knowledge base:** PDF, DOCX, TXT and MD files, written texts, editing, deletion, search in three languages,
+  selection per agent, and a record of which documents an answer used.
 - **Web:** home and pricing pages, account pages, onboarding, overview, team and settings.
 
-## Evidence, 27 December 2026
+## Evidence, 28 December 2026
 
-- API: 181 of 181 tests pass against a real MongoDB replica set.
+- API: 195 of 195 tests pass against a real MongoDB replica set.
 - Web: 14 of 14 unit tests pass (amounts, CSV, redirects).
-- Browser: 20 of 20 tests pass on desktop and mobile Chromium, against production builds.
+- Browser: 22 of 22 tests pass on desktop and mobile Chromium, against production builds.
 - Protections were removed from temporary copies of the API: six for accounts and tenancy, seven for
   orders, stock and money, nine for the inbox. Tests failed for the affected areas.
 - For AI agents, 22 protections were removed one at a time. Tests caught 16 at first. Tests were added for five more.
@@ -55,6 +58,13 @@ Last updated: 27 December 2026. **Not ready for production.**
 
   3.5 Flash-Lite is the default. 3.1 Flash-Lite did not report the language and is not offered. The price of 3.8 Flash
   doubles on 1 January 2027.
+
+- With four added cases about documents, 3.5 Flash-Lite passed 16 of 17. The miss was a correct answer in Hausa without
+  its language.
+- Search with the real embedding model: the right document came first for 18 of 18 questions in English, Pidgin and
+  Hausa, among 10 short documents. Real documents are longer and will be harder.
+- For the knowledge base, 15 protections were removed one at a time. Tests caught 14 at first and all 15 after one test
+  was improved.
 
 ## Not verified
 
@@ -84,8 +94,14 @@ Last updated: 27 December 2026. **Not ready for production.**
 
 ## Remaining in phase 7
 
-- Knowledge sources for agents belong to phase 8. Follow-ups and payment links belong to phases 10 and 11.
+- Follow-ups and payment links belong to phases 10 and 11.
 - Agents can be paused but not deleted.
+
+## Remaining in phase 8
+
+- Scanned pages and pictures cannot be read.
+- Embeddings need a Gemini key, also when agents use Claude or OpenAI.
+- Malware scanning depends on the hosting and is not set up.
 
 ## Credentials needed later
 
@@ -93,7 +109,7 @@ Last updated: 27 December 2026. **Not ready for production.**
 | ---------------------- | ------ | -------------------------------------------- |
 | Email                  | now    | `SMTP_URL`, and a verified sending domain    |
 | AI                     | launch | A Gemini key from a project with billing     |
-| File storage           | 8      | A storage bucket                             |
+| File storage           | later  | A storage bucket, for product images         |
 | WhatsApp and Instagram | 9, 12  | Meta app, business verification, permissions |
 | Payments               | 10, 14 | Paystack and Flutterwave test keys           |
 
@@ -101,4 +117,5 @@ Meta business verification depends on Meta's review, so it is worth starting ear
 
 ## Next step
 
-Phase 8: documents, embeddings and search, so that agents can answer from the knowledge of a business.
+Phase 9: the official WhatsApp Business Platform. It can be built and tested with imitated requests. A real connection
+needs a Meta app and a verified business.

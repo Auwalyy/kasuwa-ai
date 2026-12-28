@@ -91,6 +91,7 @@ describe('adding knowledge', () => {
       ['broken.pdf', Buffer.from('%PDF-1.4 and then nothing useful'), 400, /could not be read/],
       ['broken.docx', Buffer.from('PK\x03\x04 and then nothing'), 400, /could not be read/],
       ['bomb.docx', zipBomb(), 400, /could not be read/],
+      ['liar.docx', zipBomb(1000), 400, /could not be read/],
       ['scan.pdf', pdf(''), 400, /Scanned pages/],
       ['long.pdf', pdf(...Array.from({ length: 201 }, () => 'Page')), 400, /200 pages/],
       ['image.txt', Buffer.from([0xff, 0xfe, 0x00, 0x41]), 400, /UTF-8/],

@@ -1,13 +1,12 @@
 # KASUWA AI
 
 The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders
-the shared inbox and AI agents work. Message channels, the knowledge base, online payments and billing are not
-built yet. See
+the shared inbox, AI agents and the knowledge base work. Message channels, online payments and billing are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 
 ## Run it locally
 
-Requires Node.js 22.12 or newer. MongoDB and Docker are not required.
+Requires Node.js 24 or newer. MongoDB and Docker are not required.
 
 ```sh
 npm install
@@ -32,7 +31,9 @@ For AI agents, add an AI key to `.env` and restart the API.
 | `npm run test:e2e`  | Browser tests, desktop and mobile. First: `npx playwright install chromium` |
 | `npm run build`     | Production builds                                                           |
 
-`npm run eval:ai -w @kasuwa/api -- [model ...]` asks real models 13 questions in English, Pidgin and Hausa. It uses
+`npm run eval:ai -w @kasuwa/api -- [model ...]` asks real models 17 questions in English, Pidgin and Hausa.
+`npm run eval:search -w @kasuwa/api` measures whether questions find the right document. Both need a key.
+The first one uses
 the keys in `.env` and costs a few US cents per model.
 
 ## Layout
