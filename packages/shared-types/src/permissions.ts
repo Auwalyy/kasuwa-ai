@@ -28,16 +28,75 @@ export const PERMISSIONS = [
   'team:invite',
   'team:manage',
   'audit:read',
+  'customers:read',
+  'customers:write',
+  /** Import, export and delete. */
+  'customers:manage',
+  'products:read',
+  'products:write',
+  'orders:read',
+  'orders:write',
+  'conversations:read',
+  /** Reply, add notes, assign and resolve. */
+  'conversations:write',
+  /** Record money received or returned outside a payment provider. */
+  'payments:record',
+  /** See agents and their activity, and ask team agents. Tools still need their own permission. */
+  'agents:read',
+  /** Create, change, test, activate and pause agents. */
+  'agents:write',
+  'knowledge:read',
+  'knowledge:write',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
   owner: PERMISSIONS,
   admin: PERMISSIONS,
-  manager: ['business:read', 'team:read'],
-  sales_agent: ['business:read', 'team:read'],
-  support_agent: ['business:read', 'team:read'],
-  viewer: ['business:read'],
+  manager: [
+    'business:read',
+    'team:read',
+    'customers:read',
+    'customers:write',
+    'customers:manage',
+    'products:read',
+    'products:write',
+    'orders:read',
+    'orders:write',
+    'conversations:read',
+    'conversations:write',
+    'payments:record',
+    'agents:read',
+    'agents:write',
+    'knowledge:read',
+    'knowledge:write',
+  ],
+  sales_agent: [
+    'business:read',
+    'team:read',
+    'customers:read',
+    'customers:write',
+    'products:read',
+    'orders:read',
+    'orders:write',
+    'conversations:read',
+    'conversations:write',
+    'agents:read',
+    'knowledge:read',
+  ],
+  support_agent: [
+    'business:read',
+    'team:read',
+    'customers:read',
+    'customers:write',
+    'products:read',
+    'orders:read',
+    'conversations:read',
+    'conversations:write',
+    'agents:read',
+    'knowledge:read',
+  ],
+  viewer: ['business:read', 'customers:read', 'products:read', 'orders:read', 'conversations:read'],
 };
 
 const ROLE_RANK: Record<BusinessRole, number> = {

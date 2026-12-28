@@ -1,0 +1,42 @@
+# Security
+
+## In place
+
+- **Passwords:** argon2id. Sign-in does the same work for unknown accounts.
+- **Sessions:** random tokens in `HttpOnly`, `SameSite=Lax` cookies (`__Host-` and `Secure` in
+  production). Only hashes are stored. A password change or reset revokes all sessions.
+- **Email confirmation needs the password as well as the link.** Otherwise someone could register
+  another person's address and have them activate the account.
+- **Account discovery:** registration, resend and reset answer the same for known and unknown addresses.
+- **CSRF:** a token bound to the session, plus an Origin check that also covers sign-in.
+- **Emailed links** carry their token in the URL fragment, which is never sent to servers.
+- **Limits** on sign-in, email sending, token use, invitations and request size.
+- **Roles:** admins cannot grant or manage roles at or above their own. A business always keeps an owner.
+- **Live connections** need a signed ticket and the right origin, and carry no message content.
+- **Logs** leave out bodies, cookies and tokens. Clients get a request ID instead of error details.
+
+## AI agents
+
+- Customer messages, names and tool results are treated as untrusted. The limits are in code, not only in the
+  prompt: a model cannot reach another customer or business, or a tool that the owner did not allow.
+- A reply that says a payment arrived is blocked unless the records show a paid order. **This check looks for known
+  phrases** in English, Pidgin and Hausa, so unusual wording can pass. The team should still verify payments.
+- Replies that repeat the internal rules are blocked. Prices in replies are not checked against the catalogue.
+- **What providers receive:** recent messages, the customer's name, location and orders, business details and owner
+  instructions. Phone numbers, email addresses and private notes are left out, unless someone wrote them in a message.
+- **Gemini needs a project with billing.** On the free tier, Google may use the content and people may read it.
+  Production refuses to start with a Gemini key unless `GEMINI_PAID_TIER=true`. This setting is a statement by you.
+  The API cannot check it.
+- Claude Opus 5.6 requires that Anthropic keeps data for 30 days.
+- Customers are not told automatically that they talk to an AI. The agent says so when asked. Decide with legal advice
+  whether a notice is needed.
+
+## Known gaps
+
+- Scripts are allowed inline by the content security policy, because Next.js static pages need it.
+- IP-based limits depend on `TRUST_PROXY_HOPS`. See [deployment](deployment.md).
+- Sign-ins and password changes are not in an audit log.
+- No multi-factor authentication, and no check against leaked passwords.
+- No data export, account deletion or retention workflow, and no privacy notice. These are needed for
+  the Nigeria Data Protection Act and require legal review before real customer data is processed.
+- No independent security review has taken place.

@@ -1,0 +1,45 @@
+# Deployment
+
+Nothing has been deployed yet. These steps follow from the code and are untested on real hosting.
+
+## API
+
+1. Create a MongoDB Atlas cluster (a replica set by default) and a database user limited to one database.
+2. Set the variables from `.env.example`. In production the API refuses to start unless `WEB_ORIGIN`
+   uses HTTPS and `EMAIL_PROVIDER=smtp`. Keep `SESSION_SECRET`, `MONGODB_URI` and `SMTP_URL` in a
+   secret manager.
+3. Build with `npm ci && npm run build:packages && npm run build:api`.
+4. Run `npm run db:indexes -w @kasuwa/api` before each release. Indexes are not created automatically in
+   production, and uniqueness rules depend on them.
+5. Start with `npm run start -w @kasuwa/api`. Use `/health` for liveness and `/ready` for readiness.
+
+On Cloud Run, keep the CPU allocated outside requests and at least one instance running, because emails and AI replies
+are prepared after the response, and a timer resumes interrupted AI work.
+
+For AI agents, set at least one provider key as a secret. With Gemini, use a project with billing and set
+`GEMINI_PAID_TIER=true`. Also set a spending limit at the provider: `AI_MONTHLY_BUDGET_USD` applies per business, and
+answers already in progress can exceed it slightly.
+
+## Web
+
+Build with `API_URL` set to the API's address. It is compiled into the build, so changing it needs a
+new build.
+
+Set `NEXT_PUBLIC_REALTIME_URL` in the same way, to the public HTTPS address of the API. It is also added to
+the content security policy.
+
+Live updates need one API instance, or a Socket.IO adapter. On Cloud Run, raise the request timeout above
+15 minutes, because it also limits WebSocket connections.
+
+## Client addresses
+
+`TRUST_PROXY_HOPS` must equal the number of proxies in front of the API. Too high lets clients forge
+their address and avoid limits. Too low makes all visitors share one limit. After deploying, open
+Settings, compare the address in `GET /api/v1/account/sessions` with your own, and adjust.
+
+The API must be reachable directly for live updates, so a caller can skip the web proxy and forge an address.
+Before launch, put a proxy or load balancer that overwrites the forwarding headers in front of the API.
+
+## Recovery
+
+Not set up. Before launch, enable Atlas continuous backup and rehearse a restore.

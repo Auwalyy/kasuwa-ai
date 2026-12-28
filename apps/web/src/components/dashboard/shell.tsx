@@ -32,12 +32,12 @@ import { cn } from '@/lib/utils';
 /** Items without a path are not built yet, and are shown as such instead of linking nowhere. */
 const NAVIGATION: { label: string; icon: LucideIcon; path?: string }[] = [
   { label: 'Overview', icon: LayoutDashboard, path: 'overview' },
-  { label: 'Inbox', icon: Inbox },
-  { label: 'AI Agents', icon: Bot },
-  { label: 'Knowledge Base', icon: BookOpen },
-  { label: 'Customers', icon: Users },
-  { label: 'Products', icon: Package },
-  { label: 'Orders', icon: ShoppingBag },
+  { label: 'Inbox', icon: Inbox, path: 'inbox' },
+  { label: 'AI Agents', icon: Bot, path: 'agents' },
+  { label: 'Knowledge Base', icon: BookOpen, path: 'knowledge' },
+  { label: 'Customers', icon: Users, path: 'customers' },
+  { label: 'Products', icon: Package, path: 'products' },
+  { label: 'Orders', icon: ShoppingBag, path: 'orders' },
   { label: 'Automations', icon: Workflow },
   { label: 'Analytics', icon: BarChart3 },
   { label: 'Integrations', icon: Plug },
@@ -129,7 +129,7 @@ export function DashboardShell({ session, current, children }: Props) {
                 );
               }
               const href = `${base}/${path}`;
-              const active = pathname === href;
+              const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <li key={label}>
                   <Link

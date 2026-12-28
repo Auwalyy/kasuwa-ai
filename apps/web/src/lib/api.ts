@@ -21,16 +21,20 @@ export const setCsrfToken = (token: string | null) => {
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export async function api<T = null>(method: Method, path: string, body?: unknown): Promise<T> {
+  // Files are sent as they are. Everything else is JSON.
+  const isFile = body instanceof Blob;
   let response: Response;
   let result: ApiResponse<T>;
   try {
     response = await fetch(`/api/v1${path}`, {
       method,
       headers: {
-        ...(body !== undefined && { 'Content-Type': 'application/json' }),
+        ...(body !== undefined && {
+          'Content-Type': isFile ? 'application/octet-stream' : 'application/json',
+        }),
         ...(method !== 'GET' && csrfToken && { 'X-CSRF-Token': csrfToken }),
       },
-      ...(body !== undefined && { body: JSON.stringify(body) }),
+      ...(body !== undefined && { body: isFile ? body : JSON.stringify(body) }),
     });
     result = (await response.json()) as ApiResponse<T>;
   } catch {

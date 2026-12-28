@@ -1,1 +1,45 @@
-# kasuwa-ai
+# KASUWA AI
+
+The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders
+the shared inbox and AI agents work. Message channels, the knowledge base, online payments and billing are not
+built yet. See
+[docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
+
+## Run it locally
+
+Requires Node.js 22.12 or newer. MongoDB and Docker are not required.
+
+```sh
+npm install
+npm run setup            # creates .env with a random secret
+npm run build:packages   # repeat after changing packages/*
+npm run dev:db           # terminal 1 (downloads MongoDB on first use)
+npm run dev:api          # terminal 2
+npm run dev:web          # terminal 3, then open http://localhost:3000
+```
+
+Emails are printed in the API terminal. Copy the confirmation link from there after registering.
+To try the inbox, open it and use **Simulate a customer**. This exists in development only.
+For AI agents, add an AI key to `.env` and restart the API.
+
+## Checks
+
+| Command             | What it does                                                                |
+| ------------------- | --------------------------------------------------------------------------- |
+| `npm run typecheck` | Type-checks every workspace                                                 |
+| `npm run lint`      | ESLint with type-aware rules                                                |
+| `npm test`          | API tests against a real, temporary MongoDB                                 |
+| `npm run test:e2e`  | Browser tests, desktop and mobile. First: `npx playwright install chromium` |
+| `npm run build`     | Production builds                                                           |
+
+`npm run eval:ai -w @kasuwa/api -- [model ...]` asks real models 13 questions in English, Pidgin and Hausa. It uses
+the keys in `.env` and costs a few US cents per model.
+
+## Layout
+
+- `apps/api`: Express API
+- `apps/web`: Next.js marketing site and dashboard
+- `packages/shared-types`: API types, roles and permissions
+- `packages/validators`: Zod schemas used by both apps
+- `docs`: [architecture](docs/architecture.md), [security](docs/security.md),
+  [deployment](docs/deployment.md)

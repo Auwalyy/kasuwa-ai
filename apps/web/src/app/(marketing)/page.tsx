@@ -2,12 +2,13 @@ import Link from 'next/link';
 import { buttonVariants } from '@/components/ui/button';
 
 const available = [
+  ['Customers, products and orders', 'One place for your catalogue, stock and sales.'],
+  ['A shared inbox', 'Assignment, private notes and live updates. Channels are not connected yet.'],
   ['A workspace per business', 'Run several businesses from one account, each fully separate.'],
   ['Roles for your team', 'Decide who can change settings, invite people or only look.'],
   ['A record of every change', 'See who changed what, and when.'],
 ];
 const building = [
-  ['Customers, products and orders', 'One place for your catalogue, stock and sales.'],
   ['AI sales and support agents', 'Answers grounded in your own prices, stock and policies.'],
   ['WhatsApp, Instagram and web chat', 'Connected through the official Meta platforms.'],
   ['Payment links', 'Paid status confirmed by Paystack or Flutterwave, never by screenshot.'],

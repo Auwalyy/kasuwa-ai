@@ -1,6 +1,12 @@
 'use client';
 
-import type { AuditLogDto, InvitationDto, MemberDto, Page } from '@kasuwa/shared-types';
+import type {
+  AuditLogDto,
+  InvitationDto,
+  MemberDto,
+  Page,
+  SalesSummaryDto,
+} from '@kasuwa/shared-types';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Circle } from 'lucide-react';
 import Link from 'next/link';
@@ -9,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { LoadError, Notice, Panel, Skeleton } from '@/components/ui/feedback';
 import { useSessionActions } from '@/hooks/use-session';
 import { api } from '@/lib/api';
+import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/utils';
 
 const ACTION_LABELS: Record<string, string> = {
@@ -21,6 +28,16 @@ const ACTION_LABELS: Record<string, string> = {
   'member.role_changed': 'changed a role',
   'member.removed': 'removed a team member',
   'member.left': 'left the team',
+  'customer.deleted': 'deleted a customer',
+  'customers.exported': 'exported the customer list',
+  'customers.imported': 'imported customers',
+  'product.created': 'added a product',
+  'product.updated': 'updated a product',
+  'product.archived': 'archived a product',
+  'product.restored': 'restored a product',
+  'order.payment_recorded': 'recorded a payment',
+  'order.refund_recorded': 'recorded a refund',
+  'order.cancelled': 'cancelled an order',
 };
 
 function SetupPanel() {
@@ -81,6 +98,36 @@ function SetupPanel() {
   );
 }
 
+function SalesFigures() {
+  const { business } = useBusiness();
+  const { data, error, refetch } = useQuery({
+    queryKey: ['sales-summary', business.id],
+    queryFn: () => api<SalesSummaryDto>('GET', `/businesses/${business.id}/sales-summary`),
+  });
+  if (error) return <LoadError error={error} retry={() => void refetch()} />;
+  if (!data) return <Skeleton className="h-28" />;
+  const period = `last ${data.days} days`;
+  const figures = [
+    ['Money received', formatMoney(data.revenue, data.currency), `${period}, without refunds`],
+    ['Orders', String(data.orders), `${period}, without cancelled`],
+    ['Waiting for payment', String(data.unpaidOrders), 'open orders'],
+    ['New customers', String(data.newCustomers), period],
+    ['Open conversations', String(data.openConversations), 'of any age'],
+    ['Unread conversations', String(data.unreadConversations), 'open, not read by the team'],
+  ];
+  return (
+    <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+      {figures.map(([label, value, note]) => (
+        <div key={label} className="border-line bg-surface flex flex-col rounded-xl border p-4">
+          <dt className="text-sm font-medium">{label}</dt>
+          <dd className="mt-1 text-2xl font-bold break-words">{value}</dd>
+          <dd className="text-muted mt-1 text-xs">{note}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 function ActivityPanel() {
   const { business } = useBusiness();
   const { data, error, refetch } = useQuery({
@@ -117,9 +164,7 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">{business.name}</h1>
-      <p className="text-muted">
-        Sales and conversation figures will appear here once orders and the inbox are available.
-      </p>
+      {can('orders:read') && <SalesFigures />}
       {!business.onboardingCompletedAt && can('business:update') && <SetupPanel />}
       {can('audit:read') && <ActivityPanel />}
     </div>

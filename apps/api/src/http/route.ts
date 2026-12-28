@@ -1,5 +1,5 @@
 import { roleHasPermission, type ApiSuccess, type Permission } from '@kasuwa/shared-types';
-import { objectIdSchema } from '@kasuwa/validators';
+import { objectIdSchema, type CountryCode } from '@kasuwa/validators';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { ZodType } from 'zod';
 import type { AppContext } from '../context.js';
@@ -118,12 +118,16 @@ export class ApiRouter {
     // Non-members get the same answer as for a business that does not exist.
     if (!membership) throw notFound('Business');
     if (!roleHasPermission(membership.role, permission)) throw forbidden();
-    const active = await BusinessModel.exists({ _id: businessId, suspendedAt: null });
-    if (!active) throw forbidden('This business is suspended');
+    const business = await BusinessModel.findOne({ _id: businessId, suspendedAt: null })
+      .select('country currency')
+      .lean();
+    if (!business) throw forbidden('This business is suspended');
     return {
       businessId: membership.businessId,
       membershipId: membership._id,
       role: membership.role,
+      country: business.country as CountryCode,
+      currency: business.currency,
     };
   }
 

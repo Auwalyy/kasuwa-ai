@@ -77,3 +77,44 @@ export function SelectField({
     </select>,
   );
 }
+
+export function CheckboxGroup<T extends string>({
+  label,
+  hint,
+  error,
+  options,
+  value,
+  onChange,
+}: FieldProps & {
+  options: { value: T; label: string }[];
+  value: T[];
+  onChange: (value: T[]) => void;
+}) {
+  const note = error ?? hint;
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="text-sm font-medium">{label}</legend>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
+        {options.map((option) => (
+          <label key={option.value} className="flex min-h-9 items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="accent-brand size-4"
+              checked={value.includes(option.value)}
+              onChange={(e) =>
+                onChange(
+                  // Keeps the order of the options, whatever the order of the clicks.
+                  options
+                    .map((o) => o.value)
+                    .filter((v) => (v === option.value ? e.target.checked : value.includes(v))),
+                )
+              }
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+      {note && <p className={cn('text-sm', error ? 'text-danger' : 'text-muted')}>{note}</p>}
+    </fieldset>
+  );
+}

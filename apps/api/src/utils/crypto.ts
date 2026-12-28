@@ -22,9 +22,13 @@ export async function verifyPassword(passwordHash: string | undefined, password:
   return false;
 }
 
+/** Prefix the value with its purpose, so that a signature cannot be reused for another one. */
+export const sign = (secret: string, value: string) =>
+  createHmac('sha256', secret).update(value).digest('base64url');
+
 /** CSRF tokens are derived from the session token, so they need no storage and rotate with it. */
 export const deriveCsrfToken = (secret: string, sessionToken: string) =>
-  createHmac('sha256', secret).update(`csrf:${sessionToken}`).digest('base64url');
+  sign(secret, `csrf:${sessionToken}`);
 
 export function safeEqual(a: string, b: string) {
   const left = Buffer.from(a);

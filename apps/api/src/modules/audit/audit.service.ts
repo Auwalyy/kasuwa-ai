@@ -13,14 +13,42 @@ export type AuditAction =
   | 'invitation.accepted'
   | 'member.role_changed'
   | 'member.removed'
-  | 'member.left';
+  | 'member.left'
+  | 'customer.deleted'
+  | 'customers.exported'
+  | 'customers.imported'
+  | 'product.created'
+  | 'product.updated'
+  | 'product.archived'
+  | 'product.restored'
+  | 'order.payment_recorded'
+  | 'order.refund_recorded'
+  | 'order.cancelled'
+  | 'agent.created'
+  | 'agent.updated'
+  | 'agent.activated'
+  | 'agent.paused'
+  | 'agent.action_approved'
+  | 'agent.action_rejected'
+  | 'knowledge.created'
+  | 'knowledge.updated'
+  | 'knowledge.deleted';
 
 interface AuditEntry {
   businessId: Types.ObjectId;
   actor: UserDocument;
   action: AuditAction;
-  targetType: 'business' | 'invitation' | 'membership';
-  targetId: Types.ObjectId;
+  targetType:
+    | 'business'
+    | 'invitation'
+    | 'membership'
+    | 'customer'
+    | 'product'
+    | 'order'
+    | 'agent'
+    | 'agent_action'
+    | 'knowledge_source';
+  targetId: Types.ObjectId | null;
   metadata?: Record<string, unknown>;
 }
 

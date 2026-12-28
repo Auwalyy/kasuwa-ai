@@ -1,0 +1,21 @@
+import type { AgentHours } from '@kasuwa/shared-types';
+
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+/** Hours that pass midnight belong to the day on which they start. */
+export function isWithinHours(hours: AgentHours | null | undefined, timeZone: string, now: Date) {
+  if (!hours) return true;
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    weekday: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(now);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const time = `${get('hour')}:${get('minute')}`;
+  const today = DAYS.indexOf(get('weekday'));
+  const { days, from, to } = hours;
+  if (from < to) return days.includes(today) && time >= from && time < to;
+  return (days.includes(today) && time >= from) || (days.includes((today + 6) % 7) && time < to);
+}

@@ -8,7 +8,7 @@ export default defineConfig({
   timeout: 45_000,
   forbidOnly: Boolean(process.env.CI),
   reporter: 'list',
-  workers: 2,
+  workers: 3,
   use: { baseURL: `http://localhost:${webPort}`, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'] } },
@@ -23,7 +23,11 @@ export default defineConfig({
     {
       command: `npm run build -w @kasuwa/web && npm exec -w @kasuwa/web -- next start -p ${webPort}`,
       url: `http://localhost:${webPort}`,
-      env: { API_URL: 'http://localhost:4100', NEXT_DIST_DIR: '.next-e2e' },
+      env: {
+        API_URL: 'http://localhost:4100',
+        NEXT_PUBLIC_REALTIME_URL: 'http://localhost:4100',
+        NEXT_DIST_DIR: '.next-e2e',
+      },
       timeout: 180_000,
     },
   ],

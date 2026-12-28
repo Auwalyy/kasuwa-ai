@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MODELS } from '../ai/catalogue.js';
 
 const envSchema = z
   .object({
@@ -16,6 +17,22 @@ const envSchema = z
     EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
     EMAIL_FROM: z.string().default('KASUWA AI <no-reply@localhost>'),
     SMTP_URL: z.string().optional(),
+    GEMINI_API_KEY: z.string().optional(),
+    /**
+     * Confirms that the key belongs to a project with billing. Google may use and read what is sent
+     * on the free tier, and its terms forbid sending personal data there.
+     */
+    GEMINI_PAID_TIER: z.stringbool().default(false),
+    ANTHROPIC_API_KEY: z.string().optional(),
+    OPENAI_API_KEY: z.string().optional(),
+    AI_DEFAULT_MODEL: z
+      .string()
+      .refine((id) => id in MODELS, 'is not a known model')
+      .optional(),
+    /** Agents of a business stop when its model costs reach this in a calendar month. */
+    AI_MONTHLY_BUDGET_USD: z.coerce.number().min(0).default(5),
+    /** Waits for customers who spread one question over several messages. */
+    AI_REPLY_DELAY_MS: z.coerce.number().int().min(0).max(60_000).default(3_000),
   })
   .superRefine((env, ctx) => {
     const fail = (path: string, message: string) =>
@@ -27,6 +44,8 @@ const envSchema = z
       if (env.EMAIL_PROVIDER === 'console') fail('EMAIL_PROVIDER', 'must be smtp in production');
       if (!env.WEB_ORIGIN.startsWith('https://'))
         fail('WEB_ORIGIN', 'must use https in production');
+      if (env.GEMINI_API_KEY && !env.GEMINI_PAID_TIER)
+        fail('GEMINI_PAID_TIER', 'must be true in production, see docs/security.md');
     }
   });
 

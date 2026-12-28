@@ -6,9 +6,10 @@ import {
 import { COUNTRIES, type CreateBusinessInput, type UpdateBusinessInput } from '@kasuwa/validators';
 import type { Types } from 'mongoose';
 import { withTransaction } from '../../database/connection.js';
-import { AppError, notFound } from '../../utils/errors.js';
+import { AppError, conflict, notFound } from '../../utils/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { MembershipModel } from '../memberships/membership.model.js';
+import { ProductModel } from '../products/product.model.js';
 import type { UserDocument } from '../users/user.model.js';
 import { BusinessModel, type Business } from './business.model.js';
 
@@ -105,6 +106,17 @@ export async function updateBusiness(
   input: UpdateBusinessInput,
 ): Promise<BusinessDto> {
   return withTransaction(async (session) => {
+    if (input.country) {
+      const { currency } = COUNTRIES[input.country];
+      const current = await BusinessModel.findById(businessId, null, { session }).lean();
+      // Prices are plain numbers, so a new currency would silently change what they are worth.
+      if (
+        current?.currency !== currency &&
+        (await ProductModel.exists({ businessId }).session(session))
+      ) {
+        throw conflict('The country cannot change to another currency once you have products');
+      }
+    }
     const business = await BusinessModel.findByIdAndUpdate(
       businessId,
       { ...input, ...(input.country && localeFor(input.country)) },

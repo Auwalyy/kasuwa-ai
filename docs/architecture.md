@@ -1,0 +1,113 @@
+# Architecture
+
+A modular monolith: one Express API and one Next.js app in an npm workspace.
+
+## Requests
+
+The browser only calls the web app's own origin. Next.js forwards `/api/v1/*` to the API. This keeps
+the session cookie first-party and means CORS stays switched off.
+
+Every endpoint is registered through `ApiRouter` (`apps/api/src/http/route.ts`) with one of three
+methods, so an endpoint cannot exist without an access rule:
+
+- `public_`: anyone
+- `user`: a session, plus a CSRF token for changes
+- `tenant`: membership of `:businessId` with a named permission
+
+The OpenAPI document at `/api/v1/openapi.json` is generated from the same declarations. It describes
+requests and the response envelope. It does not yet describe the shape of each `data` value.
+
+## Tenant isolation
+
+1. **Membership.** `tenant` routes load the caller's membership on every request. The tenant context is
+   built from that record, never from client input. Non-members receive 404.
+2. **Database.** Tenant-owned schemas use the `tenantScoped` plugin. Any query, update, delete or
+   aggregation without one exact `businessId` throws. The `crossTenant` option opts out, and each use
+   carries a comment explaining why it is safe.
+3. **Web.** The business ID is part of the URL and of every cache key.
+
+To add a tenant-owned model: apply the plugin, start compound indexes with `businessId`, import the
+model in `src/scripts/create-indexes.ts`, and add its endpoints to the cross-tenant test.
+
+## Data
+
+| Collection                   | Tenant-owned | Notes                                                            |
+| ---------------------------- | ------------ | ---------------------------------------------------------------- |
+| `users`                      | no           | Email is unique. The password hash is excluded from queries.     |
+| `sessions`                   | no           | Stores a token hash. 7 days idle, 30 days maximum. TTL index.    |
+| `usertokens`                 | no           | Single-use emailed tokens, stored as hashes. TTL index.          |
+| `businesses`                 | tenant root  |                                                                  |
+| `memberships`                | yes          | One per user and business. Removal deletes the record.           |
+| `invitations`                | yes          | At most one pending per address.                                 |
+| `auditlogs`                  | yes          | Append-only, written in the same transaction as the change.      |
+| `customers`, `customernotes` | yes          | Phone (international format) and email are unique per business.  |
+| `products`                   | yes          | Archived, never deleted.                                         |
+| `variants`                   | yes          | The unit that is priced and stocked. SKU is unique per business. |
+| `stockmovements`             | yes          | One entry per stock change. They add up to the quantity.         |
+| `orders`, `orderevents`      | yes          | Names and prices are copied at the time of sale.                 |
+| `payments`                   | yes          | One per order. `source` says who confirmed it.                   |
+| `conversations`, `messages`  | yes          | Messages also hold private notes and events such as assignments. |
+| `agents`                     | yes          | One active customer agent per channel, enforced by an index.     |
+| `agentruns`                  | yes          | One per answer, with tools, tokens and cost.                     |
+| `agentactions`               | yes          | Changes that agents made or asked for.                           |
+| `ratelimits`                 | no           | Fixed-window counters. TTL index.                                |
+
+MongoDB must be a replica set, because changes that span documents use transactions. Membership
+changes also increment a counter on the business, so two owners cannot leave at the same moment.
+
+## Orders and money
+
+- Amounts are whole numbers of the minor unit (kobo). The server calculates every total from stored prices.
+- Creating an order reserves stock, takes the next number and writes the history in one transaction.
+- `idempotencyKey` is required. A repeated request returns the first order. The same key with different
+  content is refused. AI agents must use one key per intended order.
+- Status changes include the expected current status in the update, so simultaneous changes cannot both win.
+- Revenue is the total of orders paid in the period and not refunded.
+
+## Conversations
+
+- Every channel passes customer messages to `receiveMessage`. It finds or creates the customer and the
+  conversation, and ignores a provider message ID that is already stored.
+- There is one conversation per customer address and channel. A new message reopens it.
+- Replies are stored before they are sent. If the process stops in between, the team is told that delivery
+  is uncertain, and nothing is sent again automatically.
+- To add a channel, implement `ChannelAdapter` (`apps/api/src/channels/channel.ts`), register it in
+  `createChannels` and call `receiveMessage` from its verified webhook.
+- The `simulator` channel is for development. Production has neither the channel nor its endpoint.
+
+## AI agents
+
+- `src/ai` talks to providers and knows nothing about businesses. To add a provider, implement `AiProvider` and add
+  its models and prices to `catalogue.ts`. The answer of a provider is kept as it came and sent back unchanged,
+  because some models require this between steps.
+- One engine runs every agent type. A run ends when the model calls `respond`, or answers in plain text.
+- **Work is stored on the conversation** (`aiPendingAt`, `aiRunId`, `aiLockedUntil`), so a restart loses nothing.
+  A sweep every 15 seconds resumes interrupted work and retries. After three failures a person is asked.
+- **People come first.** A reply, assignment or pause by the team clears `aiRunId`. A run that is still going then
+  can no longer send its reply or make changes.
+- **Tools** (`modules/agents/tools.ts`) are the only way to data. The server decides the business and the customer,
+  validates the input and removes fields that are not listed. Changes are recorded as `AgentAction` first. Its ID is
+  the idempotency key, so repeating a change is safe.
+- **Approval:** orders wait for the team by default. Approving needs the permission that the change itself needs.
+- Tools for payments, refunds, discounts and cancellations do not exist. Those services require a signed-in user.
+- A change in behaviour needs a new test chat before the agent can be activated.
+- An agent stops at the monthly budget, at 30 runs per conversation and hour, and for messages older than 6 hours.
+
+## Live updates
+
+Browsers open a WebSocket straight to the API (`NEXT_PUBLIC_REALTIME_URL`), because hosts such as Vercel do
+not forward them. A ticket that is valid for one minute replaces the session cookie. Connections end after
+15 minutes, and a new one needs a new ticket.
+
+Events say only which conversation changed. Clients reload it through the normal API, so permissions always
+apply. Events reach clients of the same API instance. Others catch up by polling every 30 seconds. Add a
+Socket.IO adapter, for example with Redis, before running several instances.
+
+## Differences from the original brief
+
+- Stock is a field of the variant instead of a separate Inventory model.
+
+- Dashboard URLs are `/dashboard/<businessId>/...`, so tabs for different businesses cannot mix.
+- Sessions are opaque and revocable, instead of access and refresh tokens.
+- Rate limits for sensitive endpoints live in MongoDB, so Redis is not needed yet.
+- TypeScript is held at 6.0 and ESLint at 9 until the lint tooling supports newer versions.

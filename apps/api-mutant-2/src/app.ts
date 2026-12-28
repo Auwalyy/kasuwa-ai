@@ -1,0 +1,102 @@
+import cookieParser from 'cookie-parser';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import { randomUUID } from 'node:crypto';
+import { pinoHttp } from 'pino-http';
+import type { AppContext } from './context.js';
+import { databaseIsReady } from './database/connection.js';
+import { buildOpenApi } from './http/openapi.js';
+import { ApiRouter } from './http/route.js';
+import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { originCheck } from './middleware/origin-check.js';
+import { apiLimiter } from './middleware/rate-limit.js';
+import { accountRoutes } from './modules/account/account.routes.js';
+import { authRoutes } from './modules/auth/auth.routes.js';
+import { agentRoutes } from './modules/agents/agent.routes.js';
+import { businessRoutes } from './modules/businesses/business.routes.js';
+import { conversationRoutes } from './modules/conversations/conversation.routes.js';
+import { customerRoutes } from './modules/customers/customer.routes.js';
+import { invitationRoutes } from './modules/invitations/invitation.routes.js';
+import { knowledgeRoutes } from './modules/knowledge/knowledge.routes.js';
+import { membershipRoutes } from './modules/memberships/membership.routes.js';
+import { orderRoutes } from './modules/orders/order.routes.js';
+import { productRoutes } from './modules/products/product.routes.js';
+import { AppError } from './utils/errors.js';
+
+export function createApp(ctx: AppContext): Express {
+  const { env, logger } = ctx;
+  const app = express();
+  app.set('trust proxy', env.TRUST_PROXY_HOPS);
+  app.disable('x-powered-by');
+
+  app.use(
+    pinoHttp({
+      logger,
+      // Always generated here: a client-supplied ID could forge or pollute log correlation.
+      genReqId: (_req, res) => {
+        const id = randomUUID();
+        res.setHeader('X-Request-Id', id);
+        return id;
+      },
+      autoLogging: { ignore: (req) => req.url === '/health' || req.url === '/ready' },
+      customLogLevel: (_req, res, err) =>
+        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+      serializers: {
+        req: (req: { id: unknown; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          url: req.url,
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
+    }),
+  );
+  app.use(helmet());
+
+  app.get('/health', (_req, res) => {
+    res.json({ success: true, message: 'OK', data: null });
+  });
+  app.get('/ready', async (_req, res) => {
+    if (!(await databaseIsReady())) {
+      throw new AppError(503, 'SERVICE_UNAVAILABLE', 'Database is not reachable');
+    }
+    res.json({ success: true, message: 'OK', data: null });
+  });
+
+  const api = new ApiRouter(ctx);
+  authRoutes(api, ctx);
+  accountRoutes(api, ctx);
+  businessRoutes(api);
+  membershipRoutes(api);
+  invitationRoutes(api, ctx);
+  customerRoutes(api);
+  productRoutes(api);
+  orderRoutes(api);
+  conversationRoutes(api, ctx);
+  agentRoutes(api, ctx);
+  knowledgeRoutes(api, ctx);
+  const openApi = buildOpenApi(api.docs);
+
+  // There is deliberately no CORS middleware: the web app calls the API through its own origin.
+  app.use(
+    '/api/v1',
+    apiLimiter(env.API_RATE_LIMIT_PER_MINUTE),
+    originCheck(env.WEB_ORIGIN),
+    // Runs first for imports only. The general parser then skips the already parsed body.
+    express.json({ limit: '1mb', type: (req) => /\/import$/.test(req.url ?? '') }),
+    express.json({ limit: '100kb' }),
+    cookieParser(),
+    (_req, res, next) => {
+      res.setHeader('Cache-Control', 'no-store');
+      next();
+    },
+  );
+  app.get('/api/v1/openapi.json', (_req, res) => {
+    res.json(openApi);
+  });
+  app.use('/api/v1', api.router);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return app;
+}

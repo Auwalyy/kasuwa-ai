@@ -1,49 +1,18 @@
-import { expect, test, type Page } from '@playwright/test';
-
-const PASSWORD = 'correct horse battery';
-const uniqueEmail = (name: string) =>
-  `${name}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.com`;
-
-async function emailedLink(page: Page, address: string, path: string): Promise<string> {
-  let link: string | undefined;
-  await expect(async () => {
-    const res = await page.request.get(`http://localhost:4101/${encodeURIComponent(address)}`);
-    link = (await res.text()).match(/http:\S+#token=\S+/)?.[0];
-    expect(link).toContain(path);
-  }).toPass({ timeout: 10_000 });
-  return link ?? '';
-}
-
-async function register(page: Page, name: string, email: string) {
-  await page.goto('/register');
-  await page.getByLabel('Your name').fill(name);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Check your email' })).toBeVisible();
-  await page.goto(await emailedLink(page, email, '/verify-email'));
-  await page.getByLabel('Password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Confirm and sign in' }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
-}
-
-async function openPage(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Open menu' });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation', { name: 'Workspace' }).getByRole('link', { name }).click();
-}
+import { expect, test } from '@playwright/test';
+import {
+  PASSWORD,
+  emailedLink,
+  openPage,
+  register,
+  uniqueEmail,
+  watchForErrors,
+} from './helpers.js';
 
 test('an owner registers, creates a workspace and is joined by a colleague', async ({
   page,
   browser,
 }, info) => {
-  const problems: string[] = [];
-  page.on('pageerror', (error) => problems.push(error.message));
-  page.on('console', (message) => {
-    // The 401 from the signed-out session check is expected.
-    if (message.type() === 'error' && !message.text().includes('401'))
-      problems.push(message.text());
-  });
+  const problems = watchForErrors(page);
 
   const owner = uniqueEmail('owner');
   await register(page, 'Amina Bello', owner);

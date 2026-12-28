@@ -1,5 +1,12 @@
 import { BUSINESS_ROLES } from '@kasuwa/shared-types';
 import { z } from 'zod';
+import { emailSchema, emptyToNull, optionalText } from './common.js';
+
+export * from './agents.js';
+export * from './knowledge.js';
+export * from './commerce.js';
+export * from './inbox.js';
+export { emailSchema, objectIdSchema, pageQuerySchema, type PageQuery } from './common.js';
 
 export const INDUSTRIES = [
   'online_retail',
@@ -20,22 +27,13 @@ export const INDUSTRY_LABELS: Record<(typeof INDUSTRIES)[number], string> = {
 
 /** Launch markets. Currency and timezone defaults are derived from the country on the server. */
 export const COUNTRIES = {
-  NG: { name: 'Nigeria', currency: 'NGN', timezone: 'Africa/Lagos' },
-  GH: { name: 'Ghana', currency: 'GHS', timezone: 'Africa/Accra' },
-  KE: { name: 'Kenya', currency: 'KES', timezone: 'Africa/Nairobi' },
-  ZA: { name: 'South Africa', currency: 'ZAR', timezone: 'Africa/Johannesburg' },
+  NG: { name: 'Nigeria', currency: 'NGN', timezone: 'Africa/Lagos', dialCode: '234' },
+  GH: { name: 'Ghana', currency: 'GHS', timezone: 'Africa/Accra', dialCode: '233' },
+  KE: { name: 'Kenya', currency: 'KES', timezone: 'Africa/Nairobi', dialCode: '254' },
+  ZA: { name: 'South Africa', currency: 'ZAR', timezone: 'Africa/Johannesburg', dialCode: '27' },
 } as const;
 export type CountryCode = keyof typeof COUNTRIES;
 const countryCodes = Object.keys(COUNTRIES) as [CountryCode, ...CountryCode[]];
-
-export const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid identifier');
-
-export const emailSchema = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(254)
-  .pipe(z.email('Enter a valid email address'));
 
 export const passwordSchema = z
   .string()
@@ -60,11 +58,6 @@ export const changePasswordSchema = z.object({
   currentPassword: existingPassword,
   newPassword: passwordSchema,
 });
-
-const emptyToNull = (value: unknown) =>
-  typeof value === 'string' && value.trim() === '' ? null : value;
-const optionalText = (max: number) =>
-  z.preprocess(emptyToNull, z.string().trim().max(max).nullable()).optional();
 
 const businessFields = {
   name: nameSchema,
@@ -104,11 +97,6 @@ export const createInvitationSchema = z.object({ email: emailSchema, role: roleS
 export const updateMemberRoleSchema = z.object({ role: roleSchema });
 export const tokenBodySchema = z.object({ token: tokenSchema });
 
-export const pageQuerySchema = z.object({
-  cursor: objectIdSchema.optional(),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-});
-
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
@@ -117,4 +105,3 @@ export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 export type CreateBusinessInput = z.infer<typeof createBusinessSchema>;
 export type UpdateBusinessInput = z.infer<typeof updateBusinessSchema>;
 export type CreateInvitationInput = z.infer<typeof createInvitationSchema>;
-export type PageQuery = z.infer<typeof pageQuerySchema>;

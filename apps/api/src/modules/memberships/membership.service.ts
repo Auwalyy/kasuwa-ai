@@ -1,6 +1,7 @@
 import {
   canGrantRole,
   canManageMember,
+  roleHasPermission,
   type BusinessRole,
   type MemberDto,
 } from '@kasuwa/shared-types';
@@ -10,6 +11,7 @@ import type { TenantContext } from '../../middleware/request-types.js';
 import { AppError, forbidden, notFound } from '../../utils/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { BusinessModel } from '../businesses/business.model.js';
+import { ConversationModel } from '../conversations/conversation.model.js';
 import { UserModel, type UserDocument } from '../users/user.model.js';
 import { MembershipModel } from './membership.model.js';
 
@@ -41,6 +43,13 @@ async function lockMemberships(businessId: Types.ObjectId, session: ClientSessio
     { session },
   );
 }
+
+/** Conversations must not stay assigned to someone who can no longer answer them. */
+const unassignConversations = (
+  businessId: Types.ObjectId,
+  assigneeId: Types.ObjectId,
+  session: ClientSession,
+) => ConversationModel.updateMany({ businessId, assigneeId }, { assigneeId: null }, { session });
 
 async function assertNotLastOwner(businessId: Types.ObjectId, session: ClientSession) {
   const owners = await MembershipModel.countDocuments({ businessId, role: 'owner' }, { session });
@@ -78,6 +87,9 @@ export async function changeMemberRole(
     if (member.role === 'owner') await assertNotLastOwner(businessId, session);
     const previousRole = member.role;
     await MembershipModel.updateOne({ businessId, _id: member._id }, { role }, { session });
+    if (!roleHasPermission(role, 'conversations:write')) {
+      await unassignConversations(businessId, member.userId, session);
+    }
     await recordAudit(session, {
       businessId,
       actor,
@@ -102,6 +114,7 @@ export async function removeMember(
     if (!leaving && !canManageMember(actorRole, member.role)) throw forbidden();
     if (member.role === 'owner') await assertNotLastOwner(businessId, session);
     await MembershipModel.deleteOne({ businessId, _id: member._id }, { session });
+    await unassignConversations(businessId, member.userId, session);
     await recordAudit(session, {
       businessId,
       actor,

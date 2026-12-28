@@ -12,9 +12,15 @@ import { originCheck } from './middleware/origin-check.js';
 import { apiLimiter } from './middleware/rate-limit.js';
 import { accountRoutes } from './modules/account/account.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
+import { agentRoutes } from './modules/agents/agent.routes.js';
 import { businessRoutes } from './modules/businesses/business.routes.js';
+import { conversationRoutes } from './modules/conversations/conversation.routes.js';
+import { customerRoutes } from './modules/customers/customer.routes.js';
 import { invitationRoutes } from './modules/invitations/invitation.routes.js';
+import { knowledgeRoutes } from './modules/knowledge/knowledge.routes.js';
 import { membershipRoutes } from './modules/memberships/membership.routes.js';
+import { orderRoutes } from './modules/orders/order.routes.js';
+import { productRoutes } from './modules/products/product.routes.js';
 import { AppError } from './utils/errors.js';
 
 export function createApp(ctx: AppContext): Express {
@@ -63,6 +69,12 @@ export function createApp(ctx: AppContext): Express {
   businessRoutes(api);
   membershipRoutes(api);
   invitationRoutes(api, ctx);
+  customerRoutes(api);
+  productRoutes(api);
+  orderRoutes(api);
+  conversationRoutes(api, ctx);
+  agentRoutes(api, ctx);
+  knowledgeRoutes(api, ctx);
   const openApi = buildOpenApi(api.docs);
 
   // There is deliberately no CORS middleware: the web app calls the API through its own origin.
@@ -70,6 +82,8 @@ export function createApp(ctx: AppContext): Express {
     '/api/v1',
     apiLimiter(env.API_RATE_LIMIT_PER_MINUTE),
     originCheck(env.WEB_ORIGIN),
+    // Runs first for imports only. The general parser then skips the already parsed body.
+    express.json({ limit: '1mb', type: (req) => /\/import$/.test(req.url ?? '') }),
     express.json({ limit: '100kb' }),
     cookieParser(),
     (_req, res, next) => {

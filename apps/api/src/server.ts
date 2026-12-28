@@ -1,19 +1,38 @@
+import { createEmbedder } from './ai/embedder.js';
+import { createAiProviders } from './ai/providers.js';
 import { createApp } from './app.js';
+import { createChannels } from './channels/channel.js';
 import { loadEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
+import type { AppContext } from './context.js';
 import { connectDatabase, disconnectDatabase } from './database/connection.js';
+import { sweepConversations } from './modules/agents/conversation-runner.js';
+import { sweepKnowledge } from './modules/knowledge/processing.js';
 import { BackgroundTasks } from './services/background-tasks.js';
 import { createMailer } from './services/mailer.js';
+import { SocketRealtime } from './services/realtime.js';
 
 // Cloud Run sends SIGKILL 10 seconds after SIGTERM.
 const SHUTDOWN_TIMEOUT_MS = 9_000;
+const SWEEP_INTERVAL_MS = 15_000;
 
 const env = loadEnv();
 const logger = createLogger(env);
 const background = new BackgroundTasks(logger);
 
 await connectDatabase(env);
-const app = createApp({ env, logger, background, mailer: createMailer(env, logger) });
+const realtime = new SocketRealtime(env, logger);
+const ctx: AppContext = {
+  env,
+  logger,
+  background,
+  mailer: createMailer(env, logger),
+  channels: createChannels(env),
+  ai: createAiProviders(env),
+  embedder: createEmbedder(env),
+  realtime,
+};
+const app = createApp(ctx);
 const server = app.listen(env.PORT, (err?: Error) => {
   if (err) {
     logger.fatal({ err }, 'Could not start the API');
@@ -22,13 +41,23 @@ const server = app.listen(env.PORT, (err?: Error) => {
   logger.info({ port: env.PORT }, 'API listening');
 });
 
+realtime.attach(server);
+
+// Picks up work that a restart or an outage of the AI provider left behind.
+const sweep = setInterval(() => {
+  background.run('sweep conversations', () => sweepConversations(ctx));
+  background.run('sweep knowledge', () => sweepKnowledge(ctx));
+}, SWEEP_INTERVAL_MS);
+
 let stopping = false;
 async function shutdown(reason: string, exitCode: number) {
   if (stopping) return;
   stopping = true;
   logger.info({ reason }, 'Shutting down');
   setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
-  await new Promise((resolve) => server.close(resolve));
+  clearInterval(sweep);
+  // Also stops the HTTP server. Open sockets would otherwise keep it running.
+  await realtime.close();
   await background.drain();
   await disconnectDatabase();
   process.exit(exitCode);
