@@ -101,7 +101,7 @@ export function ConversationList() {
         <p className="border-line text-muted rounded-xl border border-dashed p-6 text-center text-sm">
           {search || view !== 'open'
             ? 'No conversations match.'
-            : 'No conversations yet. They will arrive here once a channel such as WhatsApp is connected, which is not possible yet.'}
+            : 'No conversations yet. They will arrive here once an owner or admin has connected WhatsApp under Integrations.'}
         </p>
       ) : (
         <ul

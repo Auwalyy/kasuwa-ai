@@ -11,7 +11,7 @@ const conversationSchema = new Schema(
     businessId,
     channel: { type: String, enum: CHANNELS, required: true, immutable: true },
     /** The customer's address in the channel, such as a phone number. */
-    contactId: { type: String, required: true, immutable: true },
+    contactId: { type: String, required: true },
     customerId: id('Customer'),
     status: { type: String, enum: ['open', 'resolved'], default: 'open' },
     priority: { type: String, enum: ['normal', 'high'], default: 'normal' },
@@ -22,6 +22,8 @@ const conversationSchema = new Schema(
     lastMessageText: { type: String, default: '' },
     lastMessageFromCustomer: { type: Boolean, default: true },
     lastMessageAt: { type: Date, required: true },
+    /** When the customer last wrote, by the provider's clock. It limits when we may reply. */
+    lastInboundAt: { type: Date, default: null },
     /** `paused` means that a person is handling it. Resolving the conversation ends the pause. */
     ai: { type: String, enum: ['active', 'paused'], default: 'active' },
     /** Why an agent asked for a person. Cleared when someone replies. */
@@ -50,6 +52,37 @@ conversationSchema.index(
   { partialFilterExpression: { aiPendingAt: { $type: 'date' } } },
 );
 
+/** A file stays with the provider. This is what is needed to fetch it. */
+const mediaSchema = new Schema(
+  {
+    kind: {
+      type: String,
+      enum: ['image', 'document', 'audio', 'video', 'sticker'],
+      required: true,
+    },
+    externalId: { type: String, required: true },
+    mimeType: { type: String, default: null },
+    filename: { type: String, default: null },
+  },
+  { _id: false },
+);
+const templateSchema = new Schema(
+  {
+    name: { type: String, required: true },
+    language: { type: String, required: true },
+    parameters: {
+      type: [
+        new Schema(
+          { name: { type: String, default: null }, text: { type: String, required: true } },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+  },
+  { _id: false },
+);
+
 const messageSchema = new Schema(
   {
     businessId,
@@ -63,9 +96,16 @@ const messageSchema = new Schema(
     /** The provider's message ID. It is how repeated deliveries are recognised. */
     externalId: { type: String, default: null },
     idempotencyKey: { type: String, default: null },
-    status: { type: String, enum: ['sending', 'sent', 'failed', null], default: null },
+    status: {
+      type: String,
+      enum: ['sending', 'sent', 'delivered', 'read', 'failed', null],
+      default: null,
+    },
     error: { type: String, default: null },
     attemptedAt: { type: Date, default: null },
+    media: { type: mediaSchema, default: null },
+    /** Set for approved WhatsApp templates. `text` then holds the finished text. */
+    template: { type: templateSchema, default: null },
   },
   { timestamps: true },
 );
@@ -81,6 +121,26 @@ messageSchema.index(
   { unique: true, partialFilterExpression: { idempotencyKey: { $type: 'string' } } },
 );
 
+/** Reports about messages whose provider ID is not stored yet. */
+const earlyStatusSchema = new Schema({
+  businessId,
+  channel: { type: String, enum: CHANNELS, required: true },
+  externalId: { type: String, required: true },
+  status: { type: String, enum: ['sent', 'delivered', 'read', 'failed'], required: true },
+  error: { type: String, default: null },
+  createdAt: { type: Date, default: Date.now, expires: 86_400 },
+});
+earlyStatusSchema.plugin(tenantScoped);
+earlyStatusSchema.index({ businessId: 1, channel: 1, externalId: 1 });
+export const EarlyStatusModel = model('EarlyStatus', earlyStatusSchema);
+
+export type MessageMedia = InferSchemaType<typeof mediaSchema>;
+export interface MessageTemplate {
+  name: string;
+  language: string;
+  /** `name` is null for numbered variables. */
+  parameters: { name?: string | null; text: string }[];
+}
 export type Conversation = InferSchemaType<typeof conversationSchema> & { _id: Types.ObjectId };
 export type Message = InferSchemaType<typeof messageSchema> & { _id: Types.ObjectId };
 export const ConversationModel = model('Conversation', conversationSchema);

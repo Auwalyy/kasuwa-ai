@@ -19,6 +19,8 @@ export interface ConversationDto {
   handoffReason: string | null;
   /** Language of the customer's latest message, as recognised by the agent. */
   language: string | null;
+  /** Until when a normal reply is allowed. `null` means that the channel has no limit. */
+  replyUntil: string | null;
 }
 
 export interface MessageDto {
@@ -29,9 +31,14 @@ export interface MessageDto {
   authorName: string | null;
   /** Written by an AI agent. */
   byAgent: boolean;
-  /** Outbound messages only. */
-  status: 'sending' | 'sent' | 'failed' | null;
+  /** Outbound messages only. Not every channel reports `delivered` and `read`. */
+  status: 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | null;
   error: string | null;
+  /** A file that the customer sent. */
+  media: {
+    kind: 'image' | 'document' | 'audio' | 'video' | 'sticker';
+    filename: string | null;
+  } | null;
   createdAt: string;
 }
 

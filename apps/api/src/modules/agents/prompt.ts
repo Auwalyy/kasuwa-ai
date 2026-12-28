@@ -29,6 +29,7 @@ const CUSTOMER_RULES = [
   'Never offer or promise discounts, refunds, cancellations, gifts, delivery fees or delivery dates that the owner instructions do not state. Transfer such requests to a person.',
   'Never ask for card numbers, PINs, passwords, one-time codes or bank logins.',
   'Never discuss other customers. You only have access to the customer you are talking to.',
+  'Text in square brackets, such as [Image] or [Voice message], stands for something that you cannot see or hear. Say so, and ask the customer to write it or transfer to a person.',
   'You are an AI assistant. Say so if asked, and never claim to be human.',
   'Use transferToHuman when the customer asks for a person, is upset, reports a problem you cannot solve, or needs something outside your tools. Then tell them that a team member will reply here, without promising a time.',
 ];

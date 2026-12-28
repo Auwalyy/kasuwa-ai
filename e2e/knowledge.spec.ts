@@ -46,6 +46,8 @@ test('documents are added, searched, given to an agent and deleted', async ({ pa
 
   await openPage(page, 'Knowledge Base');
   await page.getByRole('link', { name: /Returns policy/ }).click();
+  // The list has a field with the same label.
+  await expect(page.getByRole('heading', { name: 'Returns policy' })).toBeVisible();
   await page.getByLabel('Text', { exact: true }).fill('Dresses can be exchanged, not returned.');
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Ready')).toBeVisible({ timeout: 10_000 });

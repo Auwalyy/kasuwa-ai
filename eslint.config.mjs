@@ -13,6 +13,8 @@ export default defineConfig(
     '**/next-env.d.ts',
     '.data/**',
     '**/coverage/**',
+    'apps/api-mutant*/**',
+    'test-results/**',
   ]),
   js.configs.recommended,
   {

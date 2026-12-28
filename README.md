@@ -1,7 +1,8 @@
 # KASUWA AI
 
-The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders
-the shared inbox, AI agents and the knowledge base work. Message channels, online payments and billing are not built yet. See
+The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders,
+the shared inbox, AI agents and the knowledge base work. WhatsApp is built but has not been tested with a real number.
+Other channels, online payments and billing are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 
 ## Run it locally
@@ -43,4 +44,4 @@ the keys in `.env` and costs a few US cents per model.
 - `packages/shared-types`: API types, roles and permissions
 - `packages/validators`: Zod schemas used by both apps
 - `docs`: [architecture](docs/architecture.md), [security](docs/security.md),
-  [deployment](docs/deployment.md)
+  [deployment](docs/deployment.md), [WhatsApp](docs/whatsapp.md)

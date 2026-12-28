@@ -17,6 +17,11 @@ const envSchema = z
     EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
     EMAIL_FROM: z.string().default('KASUWA AI <no-reply@localhost>'),
     SMTP_URL: z.string().optional(),
+    /** Encrypts credentials that businesses enter, such as WhatsApp tokens. */
+    ENCRYPTION_KEY: z
+      .string()
+      .refine((key) => Buffer.from(key, 'base64').length === 32, 'must be 32 bytes in base64')
+      .optional(),
     GEMINI_API_KEY: z.string().optional(),
     /**
      * Confirms that the key belongs to a project with billing. Google may use and read what is sent

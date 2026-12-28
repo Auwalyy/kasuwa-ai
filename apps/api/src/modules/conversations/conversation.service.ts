@@ -11,7 +11,7 @@ import type {
   UpdateConversationInput,
 } from '@kasuwa/validators';
 import type { ClientSession, Types } from 'mongoose';
-import { ChannelError } from '../../channels/channel.js';
+import { ChannelError, WINDOW_CLOSED } from '../../channels/channel.js';
 import type { AppContext } from '../../context.js';
 import { isDuplicateKeyError, withTransaction } from '../../database/connection.js';
 import type { Actor, TenantContext } from '../../middleware/request-types.js';
@@ -26,7 +26,9 @@ import {
   MessageModel,
   type Conversation,
   type Message,
+  type MessageTemplate,
 } from './conversation.model.js';
+import { applyEarly } from './delivery-status.js';
 
 const SEND_TIMEOUT = 15_000;
 /** After this, a message that is still "sending" was interrupted, for example by a restart. */
@@ -37,6 +39,13 @@ const UNCONFIRMED = 'Sending was interrupted. The customer may or may not have r
 const wasAbandoned = (m: Pick<Message, 'status' | 'attemptedAt'>) =>
   m.status === 'sending' && Date.now() - (m.attemptedAt?.getTime() ?? 0) > SEND_ABANDONED;
 
+/** WhatsApp allows normal replies for 24 hours after the customer last wrote. */
+const REPLY_WINDOW = 24 * 3_600_000;
+const replyUntil = ({ channel, lastInboundAt }: Pick<Conversation, 'channel' | 'lastInboundAt'>) =>
+  channel === 'whatsapp' && lastInboundAt ? new Date(lastInboundAt.getTime() + REPLY_WINDOW) : null;
+export const canReply = (conversation: Pick<Conversation, 'channel' | 'lastInboundAt'>) =>
+  (replyUntil(conversation)?.getTime() ?? Infinity) > Date.now();
+
 const toMessageDto = (m: Message): MessageDto => ({
   id: m._id.toString(),
   kind: m.kind,
@@ -45,6 +54,7 @@ const toMessageDto = (m: Message): MessageDto => ({
   byAgent: m.byAgent,
   status: wasAbandoned(m) ? 'failed' : (m.status ?? null),
   error: wasAbandoned(m) ? UNCONFIRMED : (m.error ?? null),
+  media: m.media ? { kind: m.media.kind, filename: m.media.filename ?? null } : null,
   createdAt: m.createdAt.toISOString(),
 });
 
@@ -79,6 +89,7 @@ async function toDtos(
       ai: c.ai,
       handoffReason: c.handoffReason ?? null,
       language: c.language ?? null,
+      replyUntil: replyUntil(c)?.toISOString() ?? null,
     };
   });
 }
@@ -296,17 +307,30 @@ export async function addNote(
 
 /** Hands a stored message to its channel and records the outcome. */
 export async function deliver(
-  { channels, logger, realtime }: AppContext,
+  ctx: AppContext,
   message: Message,
   contactId: string,
 ): Promise<MessageDto> {
-  const { businessId, conversationId, _id, channel, text } = message;
+  const { channels, logger, realtime } = ctx;
+  const { businessId, conversationId, _id, channel, text, template } = message;
   let result: Partial<Pick<Message, 'status' | 'error' | 'externalId'>>;
   try {
     const adapter = channels[channel];
     if (!adapter) throw new ChannelError('This channel is not connected');
+    // Checked for each attempt: a reply can be prepared or repeated after the window closed.
+    const conversation = await ConversationModel.findOne({
+      businessId,
+      _id: conversationId,
+    }).lean();
+    if (!template && conversation && !canReply(conversation)) throw new ChannelError(WINDOW_CLOSED);
     const signal = AbortSignal.timeout(SEND_TIMEOUT);
-    const { externalId } = await adapter.send({ businessId, to: contactId, text, signal });
+    const { externalId } = await adapter.send({
+      businessId,
+      to: contactId,
+      text,
+      template: template ?? null,
+      signal,
+    });
     result = { status: 'sent', externalId, error: null };
   } catch (err) {
     logger.warn({ err, channel, messageId: _id.toString() }, 'Message was not sent');
@@ -318,6 +342,7 @@ export async function deliver(
   const saved = await MessageModel.findOneAndUpdate({ businessId, _id }, result, {
     returnDocument: 'after',
   }).lean();
+  if (result.externalId) await applyEarly(ctx, businessId, channel, result.externalId);
   realtime.conversationChanged(businessId, conversationId);
   if (!saved) throw notFound('Message');
   return toMessageDto(saved);
@@ -328,12 +353,22 @@ export async function sendReply(
   { businessId }: TenantContext,
   actor: UserDocument,
   id: string,
-  { text, idempotencyKey }: SendMessageInput,
+  {
+    text,
+    idempotencyKey,
+    template = null,
+  }: SendMessageInput & { template?: MessageTemplate | null },
 ): Promise<MessageDto> {
-  const { channel, contactId } = await findConversation(businessId, id);
-  if (!ctx.channels[channel]) {
+  const found = await findConversation(businessId, id);
+  const { channel, contactId } = found;
+  const adapter = ctx.channels[channel];
+  if (!adapter || (adapter.isConnected && !(await adapter.isConnected(businessId)))) {
     throw new AppError(409, 'CHANNEL_UNAVAILABLE', 'This channel is not connected');
   }
+  if (template && channel !== 'whatsapp') {
+    throw new AppError(409, 'INVALID_STATE', 'Templates exist for WhatsApp only');
+  }
+  if (!template && !canReply(found)) throw new AppError(409, 'INVALID_STATE', WINDOW_CLOSED);
   let message: Message;
   try {
     // Stored before it is sent, so a crash can never lose track of a message that went out.
@@ -375,6 +410,7 @@ export async function sendReply(
             text,
             authorName: actor.name,
             idempotencyKey,
+            template,
             status: 'sending',
             attemptedAt: new Date(),
           },

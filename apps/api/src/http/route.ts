@@ -164,6 +164,8 @@ export class ApiRouter {
         },
       };
       const data = await handler(input);
+      // The handler has sent a file.
+      if (res.headersSent) return;
       const payload: ApiSuccess<unknown> = { success: true, message, data: data ?? null };
       res.status(status).json(payload);
     });

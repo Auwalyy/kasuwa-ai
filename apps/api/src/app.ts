@@ -21,7 +21,15 @@ import { knowledgeRoutes } from './modules/knowledge/knowledge.routes.js';
 import { membershipRoutes } from './modules/memberships/membership.routes.js';
 import { orderRoutes } from './modules/orders/order.routes.js';
 import { productRoutes } from './modules/products/product.routes.js';
+import { whatsAppWebhooks } from './modules/whatsapp/webhook.routes.js';
+import { whatsAppRoutes } from './modules/whatsapp/whatsapp.routes.js';
 import { AppError } from './utils/errors.js';
+
+/**
+ * Longer than the web app and load balancers keep an idle connection (Google's: 10 minutes).
+ * Otherwise a request can arrive on a connection that is being closed, and fail.
+ */
+export const KEEP_ALIVE_MS = 620_000;
 
 export function createApp(ctx: AppContext): Express {
   const { env, logger } = ctx;
@@ -75,7 +83,11 @@ export function createApp(ctx: AppContext): Express {
   conversationRoutes(api, ctx);
   agentRoutes(api, ctx);
   knowledgeRoutes(api, ctx);
+  whatsAppRoutes(api, ctx);
   const openApi = buildOpenApi(api.docs);
+
+  // Comes first: the signature covers the unparsed body, and the limits for browsers do not fit.
+  app.use('/api/v1/webhooks/whatsapp', whatsAppWebhooks(ctx));
 
   // There is deliberately no CORS middleware: the web app calls the API through its own origin.
   app.use(

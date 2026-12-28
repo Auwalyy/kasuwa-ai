@@ -47,6 +47,8 @@ export const PERMISSIONS = [
   'agents:write',
   'knowledge:read',
   'knowledge:write',
+  /** Connect channels and see their settings. */
+  'integrations:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

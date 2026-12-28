@@ -13,7 +13,7 @@ import {
   type Conversation,
   type Message,
 } from '../conversations/conversation.model.js';
-import { addInternal, deliver } from '../conversations/conversation.service.js';
+import { addInternal, canReply, deliver } from '../conversations/conversation.service.js';
 import { CustomerModel } from '../customers/customer.model.js';
 import { searchKnowledge } from '../knowledge/search.js';
 import { RunSuperseded, requestChange, toolFailure } from './actions.js';
@@ -79,7 +79,9 @@ export async function sweepConversations(ctx: AppContext): Promise<void> {
 /** Finds who should answer. Null means that the message is left to the team. */
 async function findAgent(ctx: AppContext, conversation: Conversation, pendingAt: Date) {
   const { businessId, channel } = conversation;
-  if (!ctx.channels[channel] || Date.now() - pendingAt.getTime() > MAX_AGE) return null;
+  const adapter = ctx.channels[channel];
+  if (!adapter || (adapter.isConnected && !(await adapter.isConnected(businessId)))) return null;
+  if (Date.now() - pendingAt.getTime() > MAX_AGE || !canReply(conversation)) return null;
   const [business, agent] = await Promise.all([
     BusinessModel.findOne({ _id: businessId, suspendedAt: null }).lean(),
     AgentModel.findOne({
@@ -109,10 +111,18 @@ async function answer(
   if (!waiting?.aiPendingAt) return false;
   const found = await findAgent(ctx, waiting, waiting.aiPendingAt);
   if (!found) {
+    const isClosed = !canReply(waiting);
     await ConversationModel.updateOne(
       { ...filter, aiPendingAt: waiting.aiPendingAt },
-      { aiPendingAt: null },
+      {
+        aiPendingAt: null,
+        // Such as an order that the team approved a day later. Nobody else would tell the customer.
+        ...(isClosed && {
+          handoffReason: 'Not answered: WhatsApp now allows only approved templates',
+        }),
+      },
     );
+    if (isClosed) ctx.realtime.conversationChanged(businessId, conversationId);
     return false;
   }
 

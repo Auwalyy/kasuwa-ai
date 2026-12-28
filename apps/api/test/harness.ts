@@ -91,6 +91,7 @@ export const ctx: AppContext = {
   channels: { whatsapp: channel, simulator: channel },
   ai: { gemini: ai },
   embedder,
+  whatsapp: null,
   realtime: { conversationChanged: (_business, id) => void changes.push(id.toString()) },
 };
 export const app = createApp(ctx);

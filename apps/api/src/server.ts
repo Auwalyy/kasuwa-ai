@@ -1,6 +1,6 @@
 import { createEmbedder } from './ai/embedder.js';
 import { createAiProviders } from './ai/providers.js';
-import { createApp } from './app.js';
+import { KEEP_ALIVE_MS, createApp } from './app.js';
 import { createChannels } from './channels/channel.js';
 import { loadEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
@@ -8,6 +8,7 @@ import type { AppContext } from './context.js';
 import { connectDatabase, disconnectDatabase } from './database/connection.js';
 import { sweepConversations } from './modules/agents/conversation-runner.js';
 import { sweepKnowledge } from './modules/knowledge/processing.js';
+import { WhatsAppAdapter, createWhatsApp } from './modules/whatsapp/whatsapp.js';
 import { BackgroundTasks } from './services/background-tasks.js';
 import { createMailer } from './services/mailer.js';
 import { SocketRealtime } from './services/realtime.js';
@@ -22,12 +23,14 @@ const background = new BackgroundTasks(logger);
 
 await connectDatabase(env);
 const realtime = new SocketRealtime(env, logger);
+const whatsapp = createWhatsApp(env);
 const ctx: AppContext = {
   env,
   logger,
   background,
   mailer: createMailer(env, logger),
-  channels: createChannels(env),
+  channels: createChannels(env, whatsapp && new WhatsAppAdapter(whatsapp, logger)),
+  whatsapp,
   ai: createAiProviders(env),
   embedder: createEmbedder(env),
   realtime,
@@ -41,6 +44,7 @@ const server = app.listen(env.PORT, (err?: Error) => {
   logger.info({ port: env.PORT }, 'API listening');
 });
 
+server.keepAliveTimeout = KEEP_ALIVE_MS;
 realtime.attach(server);
 
 // Picks up work that a restart or an outage of the AI provider left behind.

@@ -9,6 +9,14 @@ import { LoadError, Skeleton } from '@/components/ui/feedback';
 import { usePages } from '@/hooks/use-pages';
 import { api } from '@/lib/api';
 import { cn, formatDateTime } from '@/lib/utils';
+import { Media } from './media';
+
+const STATUS_LABELS = {
+  sending: 'sending…',
+  sent: 'sent',
+  delivered: 'delivered',
+  read: 'read',
+};
 
 function FailedNotice({
   message,
@@ -50,7 +58,7 @@ function Message({
   path: string;
   onRetried: () => Promise<unknown>;
 }) {
-  const { kind, text, authorName, byAgent, status, createdAt } = message;
+  const { kind, text, authorName, byAgent, status, media, createdAt } = message;
   if (kind === 'event') {
     return (
       <li className="text-muted text-center text-xs">
@@ -70,12 +78,13 @@ function Message({
         )}
       >
         {text}
+        {media && <Media media={media} src={`/api/v1${path}/messages/${message.id}/media`} />}
       </div>
       <p className="text-muted mt-1 text-xs">
         {kind === 'note' && 'Private note, '}
         {authorName}
         {byAgent && ' (AI)'}, {formatDateTime(createdAt)}
-        {status === 'sending' && ', sending…'}
+        {status && status !== 'failed' && `, ${STATUS_LABELS[status]}`}
       </p>
       {status === 'failed' && <FailedNotice message={message} path={path} onRetried={onRetried} />}
     </li>

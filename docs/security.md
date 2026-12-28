@@ -31,6 +31,16 @@
 - Customers are not told automatically that they talk to an AI. The agent says so when asked. Decide with legal advice
   whether a notice is needed.
 
+## WhatsApp
+
+- Tokens, app secrets and verify tokens are encrypted with AES-256-GCM, bound to their business and field. The key is
+  `ENCRYPTION_KEY`, outside the database. The API never returns a token or an app secret.
+- Every webhook must carry Meta's signature, made with the app secret of that business. Requests for other accounts or
+  numbers are ignored. A number can belong to one business only.
+- Received files pass through the API without being stored or scanned. Only pictures, sound and video open in the browser.
+  Everything else is a download, and the team should treat it like any attachment from a stranger.
+- The access token is sent only to Meta's own addresses.
+
 ## Knowledge base
 
 - Files are accepted from members with permission only, up to 5 MB, and the content must match the file name.

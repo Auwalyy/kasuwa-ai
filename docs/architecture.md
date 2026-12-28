@@ -53,6 +53,8 @@ model in `src/scripts/create-indexes.ts`, and add its endpoints to the cross-ten
 | `knowledgesources`           | yes          | The text and the state of processing.                            |
 | `knowledgechunks`            | yes          | Parts of a source with their vectors.                            |
 | `embeddingcharges`           | yes          | Cost of vectors, counted in the monthly budget.                  |
+| `whatsappconnections`        | yes          | One per business and per number. Credentials are encrypted.      |
+| `earlystatuses`              | yes          | Delivery reports that came before their message. TTL index.      |
 | `ratelimits`                 | no           | Fixed-window counters. TTL index.                                |
 
 MongoDB must be a replica set, because changes that span documents use transactions. Membership
@@ -77,6 +79,17 @@ changes also increment a counter on the business, so two owners cannot leave at 
 - To add a channel, implement `ChannelAdapter` (`apps/api/src/channels/channel.ts`), register it in
   `createChannels` and call `receiveMessage` from its verified webhook.
 - The `simulator` channel is for development. Production has neither the channel nor its endpoint.
+
+## WhatsApp
+
+- Each business has one connection with its own webhook address. Setup and Meta's rules: [WhatsApp](whatsapp.md).
+- The webhook is handled before it is answered. If anything fails, Meta sends it again, for up to seven days, and the
+  message ID prevents duplicates. This is why there is no queue of incoming requests.
+- Delivery reports can arrive in any order. A state only moves forward. A report for an unknown message is kept for a
+  day, because it can be faster than the answer to our own request.
+- Requests to Meta are repeated only after a clear refusal that is temporary. After a timeout nobody knows whether the
+  customer got the message, so a person decides.
+- `replyUntil` on a conversation holds the end of the 24-hour window. It is checked before every attempt to send.
 
 ## AI agents
 

@@ -32,7 +32,10 @@ export type AuditAction =
   | 'agent.action_rejected'
   | 'knowledge.created'
   | 'knowledge.updated'
-  | 'knowledge.deleted';
+  | 'knowledge.deleted'
+  | 'whatsapp.connected'
+  | 'whatsapp.registered'
+  | 'whatsapp.disconnected';
 
 interface AuditEntry {
   businessId: Types.ObjectId;
@@ -47,7 +50,8 @@ interface AuditEntry {
     | 'order'
     | 'agent'
     | 'agent_action'
-    | 'knowledge_source';
+    | 'knowledge_source'
+    | 'whatsapp_connection';
   targetId: Types.ObjectId | null;
   metadata?: Record<string, unknown>;
 }

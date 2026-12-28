@@ -1,15 +1,20 @@
 /** The real API with a throwaway database. Sent emails can be read at :4101/<address>. */
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import type { AiProvider } from '../src/ai/provider.js';
-import { createApp } from '../src/app.js';
+import { KEEP_ALIVE_MS, createApp } from '../src/app.js';
 import { createChannels } from '../src/channels/channel.js';
 import { loadEnv } from '../src/config/env.js';
 import { createLogger } from '../src/config/logger.js';
 import { connectDatabase } from '../src/database/connection.js';
 import { BackgroundTasks } from '../src/services/background-tasks.js';
 import { SocketRealtime } from '../src/services/realtime.js';
+import { GraphApi } from '../src/modules/whatsapp/graph-api.js';
+import { WhatsAppAdapter } from '../src/modules/whatsapp/whatsapp.js';
+import { SecretBox } from '../src/utils/secret-box.js';
 import { fakeEmbedder } from './fake-embedder.js';
+import { FakeGraph } from './fake-graph.js';
 
 const replSet = await MongoMemoryReplSet.create({
   replSet: { count: 1, storageEngine: 'wiredTiger' },
@@ -62,17 +67,42 @@ const ai: AiProvider = {
   },
 };
 
+/** Tests run at the same time, so each has its own number at "Meta". Its token names it. */
+const PIXEL = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const graphs = new Map<string, FakeGraph>();
+const graphFetch = ((input: string, init?: RequestInit) => {
+  const token = new Headers(init?.headers).get('authorization')?.slice(7) ?? '';
+  const number = /^EAA-e2e-token-for-(\d+)$/.exec(token)?.[1] ?? '';
+  let graph = graphs.get(number);
+  if (!graph) {
+    graph = new FakeGraph(`EAA-e2e-token-for-${number}`, number);
+    graph.numberStatus = 'PENDING';
+    graph.media = PIXEL;
+    graphs.set(number, graph);
+  }
+  return graph.fetch(input, init);
+}) as typeof fetch;
+const whatsapp = {
+  graph: new GraphApi(graphFetch),
+  secrets: new SecretBox(randomBytes(32).toString('base64')),
+};
+
 const realtime = new SocketRealtime(env, logger);
 const server = createApp({
   env,
-  channels: createChannels(env),
+  channels: { ...createChannels(env), whatsapp: new WhatsAppAdapter(whatsapp, logger) },
   ai: { gemini: ai },
   embedder: fakeEmbedder(),
+  whatsapp,
   realtime,
   logger,
   background: new BackgroundTasks(logger),
   mailer: { send: async ({ to, text }) => void outbox.set(to, text) },
 }).listen(env.PORT);
+server.keepAliveTimeout = KEEP_ALIVE_MS;
 realtime.attach(server);
 
 createServer((req, res) => {

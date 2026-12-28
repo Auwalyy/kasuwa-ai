@@ -4,6 +4,7 @@ import type { AiProviders } from './ai/providers.js';
 import type { ChannelRegistry } from './channels/channel.js';
 import type { Env } from './config/env.js';
 import type { BackgroundTasks } from './services/background-tasks.js';
+import type { WhatsApp } from './modules/whatsapp/whatsapp.js';
 import type { Mailer } from './services/mailer.js';
 import type { Realtime } from './services/realtime.js';
 
@@ -17,5 +18,6 @@ export interface AppContext {
   ai: AiProviders;
   /** Null when no provider with embeddings has a key. The knowledge base is then unavailable. */
   embedder: Embedder | null;
+  whatsapp: WhatsApp | null;
   realtime: Realtime;
 }

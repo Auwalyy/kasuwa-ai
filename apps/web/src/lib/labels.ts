@@ -7,6 +7,7 @@ import type {
   Channel,
   KnowledgeSourceDto,
   OrderDto,
+  WhatsAppConnectionDto,
 } from '@kasuwa/shared-types';
 import type { LeadStatus } from '@kasuwa/validators';
 
@@ -76,6 +77,11 @@ export const KNOWLEDGE_STATUS_LABELS: Record<KnowledgeSourceDto['status'], strin
   processing: 'Processing',
   ready: 'Ready',
   failed: 'Failed',
+};
+export const WHATSAPP_STATUS_LABELS: Record<WhatsAppConnectionDto['status'], string> = {
+  waiting_for_webhook: 'Waiting for the webhook',
+  connected: 'Connected',
+  error: 'Not working',
 };
 export const toOptions = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));

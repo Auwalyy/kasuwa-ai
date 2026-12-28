@@ -121,7 +121,7 @@ export default function ConversationPage() {
       )}
       <AgentBar conversation={conversation} path={path} onChange={reload} />
       <MessageList conversationId={conversationId} path={path} />
-      {writable && <Composer path={path} onSent={reload} />}
+      {writable && <Composer path={path} replyUntil={conversation.replyUntil} onSent={reload} />}
     </section>
   );
 }

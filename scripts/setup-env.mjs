@@ -8,6 +8,12 @@ if (existsSync(target)) {
 } else {
   const example = readFileSync(new URL('../.env.example', import.meta.url), 'utf8');
   const secret = randomBytes(48).toString('base64url');
-  writeFileSync(target, example.replace(/^SESSION_SECRET=$/m, `SESSION_SECRET=${secret}`));
-  console.log('Created .env with a random SESSION_SECRET.');
+  const key = randomBytes(32).toString('base64');
+  writeFileSync(
+    target,
+    example
+      .replace(/^SESSION_SECRET=$/m, `SESSION_SECRET=${secret}`)
+      .replace(/^ENCRYPTION_KEY=$/m, `ENCRYPTION_KEY=${key}`),
+  );
+  console.log('Created .env with a random SESSION_SECRET and ENCRYPTION_KEY.');
 }

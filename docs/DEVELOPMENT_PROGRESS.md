@@ -9,10 +9,11 @@ Last updated: 28 December 2026. **Not ready for production.**
 | 3. Authentication, onboarding   | Implemented and tested. Real email awaits SMTP credentials |
 | 4. Dashboard foundation         | Partially implemented                                      |
 | 5. Business operations          | Implemented and tested, except product images              |
-| 6. Communication infrastructure | Implemented and tested. No real channel is connected yet   |
+| 6. Communication infrastructure | Implemented and tested. See phase 9 for channels           |
 | 7. AI infrastructure            | Implemented and tested. Gemini tested live, others not     |
 | 8. Knowledge and search         | Implemented and tested, also live with Gemini              |
-| 9 to 15                         | Not implemented                                            |
+| 9. WhatsApp                     | Implemented, tested with imitated answers. No real number  |
+| 10 to 15                        | Not implemented                                            |
 | 16. Production readiness        | Not implemented, apart from the notes in `docs/`           |
 
 ## Done
@@ -34,13 +35,15 @@ Last updated: 28 December 2026. **Not ready for production.**
   inbox, retries, activity, costs and a monthly budget. Gemini, Claude and OpenAI models.
 - **Knowledge base:** PDF, DOCX, TXT and MD files, written texts, editing, deletion, search in three languages,
   selection per agent, and a record of which documents an answer used.
+- **WhatsApp:** connection with checked and encrypted credentials, signed webhooks, delivery and read states,
+  24-hour window, approved service templates, received files, changed numbers, answers by agents.
 - **Web:** home and pricing pages, account pages, onboarding, overview, team and settings.
 
 ## Evidence, 28 December 2026
 
-- API: 195 of 195 tests pass against a real MongoDB replica set.
+- API: 216 of 216 tests pass against a real MongoDB replica set.
 - Web: 14 of 14 unit tests pass (amounts, CSV, redirects).
-- Browser: 22 of 22 tests pass on desktop and mobile Chromium, against production builds.
+- Browser: 24 of 24 tests pass on desktop and mobile Chromium, against production builds.
 - Protections were removed from temporary copies of the API: six for accounts and tenancy, seven for
   orders, stock and money, nine for the inbox. Tests failed for the affected areas.
 - For AI agents, 22 protections were removed one at a time. Tests caught 16 at first. Tests were added for five more.
@@ -66,7 +69,14 @@ Last updated: 28 December 2026. **Not ready for production.**
 - For the knowledge base, 15 protections were removed one at a time. Tests caught 14 at first and all 15 after one test
   was improved.
 
+- For WhatsApp, 26 protections were removed one at a time. Tests caught 22 at first and all 26 after the tests were improved.
+  This also showed that nobody learned when an order was approved after the 24-hour window. Such a conversation is
+  now marked for a person.
+
 ## Not verified
+
+- **WhatsApp with Meta itself.** There are no credentials. Requests and answers follow Meta's documentation, and some
+  details, such as the listing of templates and the registration of numbers, may differ in practice.
 
 - Claude and OpenAI models. Their code is tested with imitated answers only, because there are no keys.
 - Whether the Pidgin and Hausa answers sound natural. Native speakers need to read them before launch.
@@ -88,8 +98,7 @@ Last updated: 28 December 2026. **Not ready for production.**
 
 ## Remaining in phase 6
 
-- Delivered and read receipts belong to phase 9. Replies show sending, sent or failed.
-- Text only. Media and voice notes are planned for later.
+- Replies are text only. Sending files and voice notes is planned for later.
 - Live updates reach one API instance. See `docs/architecture.md`.
 
 ## Remaining in phase 7
@@ -102,6 +111,13 @@ Last updated: 28 December 2026. **Not ready for production.**
 - Scanned pages and pictures cannot be read.
 - Embeddings need a Gemini key, also when agents use Claude or OpenAI.
 - Malware scanning depends on the hosting and is not set up.
+
+## Remaining in phase 9
+
+- Marketing templates, which need a record of each customer's consent.
+- Writing first to a customer who has never written.
+- Templates with pictures or variable links, several numbers per business, and files sent by the team.
+- Connecting without an own Meta app (Embedded Signup). KASUWA AI has to become a Meta Tech Provider first.
 
 ## Credentials needed later
 
@@ -117,5 +133,5 @@ Meta business verification depends on Meta's review, so it is worth starting ear
 
 ## Next step
 
-Phase 9: the official WhatsApp Business Platform. It can be built and tested with imitated requests. A real connection
-needs a Meta app and a verified business.
+Phase 10: recommendations, qualification, payment links and verified payments. It can be built with imitated answers.
+Real test payments need Paystack and Flutterwave test keys.

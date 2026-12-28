@@ -14,6 +14,7 @@ import '../modules/memberships/membership.model.js';
 import '../modules/orders/order.model.js';
 import '../modules/products/product.model.js';
 import '../modules/users/user.model.js';
+import '../modules/whatsapp/connection.model.js';
 import { loadEnv } from '../config/env.js';
 import { createLogger } from '../config/logger.js';
 import { connectDatabase, disconnectDatabase } from '../database/connection.js';

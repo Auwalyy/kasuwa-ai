@@ -4,9 +4,11 @@ import type { AppContext } from '../../context.js';
 import { isDuplicateKeyError, withTransaction } from '../../database/connection.js';
 import { scheduleAgent } from '../agents/conversation-runner.js';
 import { CustomerModel } from '../customers/customer.model.js';
-import { ConversationModel, MessageModel } from './conversation.model.js';
+import { ConversationModel, MessageModel, type MessageMedia } from './conversation.model.js';
 
 const MAX_ATTEMPTS = 3;
+/** Later messages were held up by an outage. Their real age decides whether an agent answers. */
+const LATE = 10 * 60_000;
 
 export interface IncomingMessage {
   /** Must come from the channel's own verified connection, never from the message itself. */
@@ -21,6 +23,9 @@ export interface IncomingMessage {
     phone: string | null;
   };
   text: string;
+  media?: MessageMedia | null;
+  /** By the provider's clock. Now, if the channel does not say. */
+  sentAt?: Date;
 }
 
 async function findOrCreateCustomer(
@@ -45,7 +50,9 @@ async function findOrCreateCustomer(
 }
 
 async function store(session: ClientSession, message: IncomingMessage): Promise<Types.ObjectId> {
-  const { businessId, channel, externalId, contact, text } = message;
+  const { businessId, channel, externalId, contact, text, media = null } = message;
+  const now = new Date();
+  const sentAt = message.sentAt && message.sentAt < now ? message.sentAt : now;
   const key = { businessId, channel, contactId: contact.id };
   const known = await ConversationModel.findOne(key, null, { session }).lean();
   const customerId =
@@ -57,9 +64,10 @@ async function store(session: ClientSession, message: IncomingMessage): Promise<
         status: 'open',
         lastMessageText: text.slice(0, 200),
         lastMessageFromCustomer: true,
-        lastMessageAt: new Date(),
-        aiPendingAt: new Date(),
+        lastMessageAt: now,
+        aiPendingAt: now.getTime() - sentAt.getTime() > LATE ? sentAt : now,
       },
+      $max: { lastInboundAt: sentAt },
       $setOnInsert: { customerId },
       $inc: { unreadCount: 1 },
     },
@@ -76,6 +84,7 @@ async function store(session: ClientSession, message: IncomingMessage): Promise<
         text,
         authorName: contact.name,
         externalId,
+        media,
       },
     ],
     { session },

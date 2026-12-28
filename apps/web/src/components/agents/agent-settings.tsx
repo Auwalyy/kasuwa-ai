@@ -139,7 +139,7 @@ export function AgentSettings({
         {forCustomers && (
           <CheckboxGroup
             label="Channels"
-            hint="WhatsApp, Instagram and website chat cannot be connected yet."
+            hint="Connect WhatsApp under Integrations. Instagram and website chat cannot be connected yet."
             options={channelOptions}
             value={values.channels}
             error={errorOf('channels')}
