@@ -1,7 +1,7 @@
 # KASUWA AI
 
 The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders,
-the shared inbox, AI agents and the knowledge base work. WhatsApp and online payments are built but have not been
+the shared inbox, AI agents and the knowledge base work. WhatsApp and online payments are built but not fully
 tested with real accounts. Other channels, automations, analytics and billing are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 

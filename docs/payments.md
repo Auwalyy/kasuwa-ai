@@ -1,8 +1,11 @@
 # Online payments
 
-Customers pay orders with a link, through Paystack or Flutterwave. **No real account has been connected yet, not even in
-test mode.** The code follows the providers' published specifications, documentation and plugins of December 2026, and is
-tested with imitated answers only.
+Customers pay orders with a link, through Paystack or Flutterwave. The code follows the providers'
+published specifications, documentation and plugins of December 2026.
+
+**Tested with the real Paystack in test mode, 28 December 2026:** checking a key, opening a payment page, and reading an
+open and a paid payment. Webhooks and the whole path through the app have only been tested with imitated answers.
+**Flutterwave has not been tested with a real account.** Neither has live mode.
 
 ## On the server
 
@@ -52,6 +55,8 @@ Marking a case as solved records what you did. It moves no money.
 
 ## Limits
 
+- Paystack can add its fee to what the customer pays. **Switch this off in its dashboard**, so that customers see one
+  price. The page of KASUWA AI shows the price of the order, without a fee.
 - **Refunds are made in the provider's dashboard** and then recorded on the order. Refunds and disputes at Flutterwave are
   not noticed automatically.
 - The total of an order cannot change, so a delivery fee must be known when the order is created. Orders made by agents

@@ -13,7 +13,7 @@ Last updated: 28 December 2026. **Not ready for production.**
 | 7. AI infrastructure            | Implemented and tested. Gemini tested live, others not     |
 | 8. Knowledge and search         | Implemented and tested, also live with Gemini              |
 | 9. WhatsApp                     | Implemented, tested with imitated answers. No real number  |
-| 10. Sales and payments          | Implemented, tested with imitated answers. No real account |
+| 10. Sales and payments          | Implemented. Partly tested with the real Paystack          |
 | 11 to 15                        | Not implemented                                            |
 | 16. Production readiness        | Not implemented, apart from the notes in `docs/`           |
 
@@ -88,7 +88,8 @@ Last updated: 28 December 2026. **Not ready for production.**
 
 ## Not verified
 
-- **Paystack and Flutterwave themselves.** There are no keys, not even for test mode. Flutterwave's current pages describe
+- **Paystack webhooks and live mode, and Flutterwave altogether.** Keys, payment pages and the status of payments were
+  checked with the real Paystack in test mode. Flutterwave's current pages describe
   a newer API version, and the one used here (version 3) was taken from its documentation, SDK and plugin.
 - The new sales tools with models other than Gemini 3.5 Flash-Lite.
 - **WhatsApp with Meta itself.** There are no credentials. Requests and answers follow Meta's documentation, and some
