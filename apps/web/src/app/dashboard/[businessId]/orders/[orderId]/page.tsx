@@ -1,20 +1,19 @@
 'use client';
 
-import type { OrderDetailDto } from '@kasuwa/shared-types';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { NOT_SHIPPED, type OrderDetailDto } from '@kasuwa/shared-types';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { useState } from 'react';
 import { useBusiness } from '@/components/dashboard/business-context';
+import { DeliveryPanel } from '@/components/orders/delivery-panel';
+import { FulfilmentActions, type Act } from '@/components/orders/fulfilment-actions';
+import { RecordPayment, RecordRefund } from '@/components/orders/money-actions';
 import { OnlinePayment } from '@/components/orders/online-payment';
 import { OrderBadges } from '@/components/orders/order-summary';
-import { Button } from '@/components/ui/button';
-import { LoadError, Notice, Panel, Skeleton } from '@/components/ui/feedback';
-import { SelectField, TextField } from '@/components/ui/field';
+import { LoadError, Panel, Skeleton } from '@/components/ui/feedback';
 import { PageHeader } from '@/components/ui/list';
 import { ReasonButton } from '@/components/ui/reason-button';
 import { api } from '@/lib/api';
-import { PAYMENT_METHOD_LABELS, toOptions } from '@/lib/labels';
 import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/utils';
 
@@ -26,53 +25,15 @@ const EVENT_LABELS: Record<string, string> = {
   payment_problem: 'reported',
   payment_resolved: 'solved a payment problem',
   refund_recorded: 'recorded a refund',
+  processing: 'started packing',
+  ready: 'marked it as ready for dispatch',
   shipped: 'marked it as shipped',
+  delivery_failed: 'reported a failed delivery',
+  returned: 'recorded a return',
+  delivery_updated: 'changed the delivery',
   delivered: 'marked it as delivered',
   cancelled: 'cancelled the order',
 };
-const METHODS = toOptions(PAYMENT_METHOD_LABELS);
-
-type Act = (action: string, body: object) => Promise<unknown>;
-
-function PaymentPanel({ act }: { act: Act }) {
-  const [method, setMethod] = useState('bank_transfer');
-  const [reference, setReference] = useState('');
-  const record = useMutation({ mutationFn: () => act('payment', { method, reference }) });
-  return (
-    <Panel
-      title="Record payment"
-      description="Check that the full amount is in your account first. A screenshot from the customer is not proof."
-    >
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          record.mutate();
-        }}
-      >
-        {record.error && <Notice tone="error">{record.error.message}</Notice>}
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label="How was it paid?"
-            options={METHODS}
-            value={method}
-            onChange={(e) => setMethod(e.target.value)}
-          />
-          <TextField
-            label="Reference (optional)"
-            maxLength={100}
-            value={reference}
-            onChange={(e) => setReference(e.target.value)}
-          />
-        </div>
-        <Button type="submit" size="sm" pending={record.isPending}>
-          Mark as paid
-        </Button>
-      </form>
-    </Panel>
-  );
-}
-
 export default function OrderPage() {
   const { orderId } = useParams<{ orderId: string }>();
   const { business, can } = useBusiness();
@@ -89,15 +50,21 @@ export default function OrderPage() {
   });
   const refreshOthers = () =>
     Promise.all(
-      ['orders', 'products', 'product', 'customers', 'customer', 'sales-summary'].map((resource) =>
-        client.invalidateQueries({ queryKey: [resource, business.id] }),
-      ),
+      [
+        'orders',
+        'products',
+        'product',
+        'customers',
+        'customer',
+        'sales-summary',
+        'operations',
+        'payments',
+      ].map((resource) => client.invalidateQueries({ queryKey: [resource, business.id] })),
     );
   const act: Act = async (action, body) => {
     client.setQueryData(key, await api<OrderDetailDto>('POST', `${path}/${action}`, body));
     await refreshOthers();
   };
-  const fulfil = useMutation({ mutationFn: (status: string) => act('fulfilment', { status }) });
 
   if (error) return <LoadError error={error} retry={() => void refetch()} />;
   if (!order) return <Skeleton className="h-64" />;
@@ -105,6 +72,10 @@ export default function OrderPage() {
   const { status, paymentStatus, fulfilmentStatus, customer } = order;
   const open = status === 'open';
   const writable = can('orders:write') && open;
+  const isHere = NOT_SHIPPED.includes(fulfilmentStatus);
+  const holdsMoney = order.paidAmount > order.refundedAmount;
+  const isExpected =
+    open && ['unpaid', 'partially_paid'].includes(paymentStatus) && fulfilmentStatus !== 'returned';
   const totals = [
     ['Subtotal', money(order.subtotal)],
     ...(order.discount ? [['Discount', `-${money(order.discount)}`]] : []),
@@ -115,37 +86,10 @@ export default function OrderPage() {
       <PageHeader title={`Order #${order.number}`}>
         <OrderBadges order={order} />
       </PageHeader>
-      {fulfil.error && <Notice tone="error">{fulfil.error.message}</Notice>}
-      <div className="flex flex-wrap gap-2">
-        {writable && fulfilmentStatus === 'unfulfilled' && (
-          <Button
-            variant="outline"
-            size="sm"
-            pending={fulfil.isPending}
-            onClick={() => fulfil.mutate('shipped')}
-          >
-            Mark as shipped
-          </Button>
-        )}
-        {writable && fulfilmentStatus !== 'delivered' && (
-          <Button
-            variant="outline"
-            size="sm"
-            pending={fulfil.isPending}
-            onClick={() => fulfil.mutate('delivered')}
-          >
-            Mark as delivered
-          </Button>
-        )}
-        {can('payments:record') && paymentStatus === 'paid' && (
-          <ReasonButton
-            label="Record refund"
-            title={`Record a refund of ${money(order.total)}?`}
-            description="This does not send any money. Return it to the customer first."
-            onConfirm={(reason) => act('refund', { reason })}
-          />
-        )}
-        {writable && fulfilmentStatus === 'unfulfilled' && paymentStatus !== 'paid' && (
+      <div className="flex flex-wrap items-center gap-2">
+        {writable && <FulfilmentActions order={order} act={act} />}
+        {can('payments:record') && holdsMoney && <RecordRefund order={order} act={act} />}
+        {writable && isHere && !holdsMoney && (
           <ReasonButton
             label="Cancel order"
             title={`Cancel order #${order.number}?`}
@@ -160,7 +104,10 @@ export default function OrderPage() {
             <li key={item.variantId} className="flex justify-between gap-4 py-3">
               <span>
                 {item.quantity} × {item.name}
-                <span className="text-muted block text-sm">{money(item.unitPrice)} each</span>
+                <span className="text-muted block text-sm">
+                  {money(item.unitPrice)} each
+                  {item.returnedQuantity > 0 && `, ${item.returnedQuantity} came back`}
+                </span>
               </span>
               <span className="tabular-nums">{money(item.total)}</span>
             </li>
@@ -177,6 +124,17 @@ export default function OrderPage() {
             <dt>Total</dt>
             <dd className="tabular-nums">{money(order.total)}</dd>
           </div>
+          {(order.paidAmount > 0 || order.refundedAmount > 0) &&
+            [
+              ['Received', money(order.paidAmount)],
+              ...(order.refundedAmount ? [['Refunded', `-${money(order.refundedAmount)}`]] : []),
+              ...(order.balance ? [['Still to pay', money(order.balance)]] : []),
+            ].map(([label, value]) => (
+              <div key={label} className="flex justify-between">
+                <dt>{label}</dt>
+                <dd className="tabular-nums">{value}</dd>
+              </div>
+            ))}
         </dl>
       </Panel>
       <OnlinePayment
@@ -187,7 +145,18 @@ export default function OrderPage() {
           await refreshOthers();
         }}
       />
-      {open && paymentStatus === 'unpaid' && can('payments:record') && <PaymentPanel act={act} />}
+      {isExpected && can('payments:record') && (
+        // The key starts the form again with the new amount.
+        <RecordPayment key={order.balance} order={order} act={act} />
+      )}
+      <DeliveryPanel
+        order={order}
+        editable={writable && (isHere || fulfilmentStatus === 'delivery_failed')}
+        onSave={async (body) => {
+          client.setQueryData(key, await api<OrderDetailDto>('PATCH', `${path}/delivery`, body));
+          await refreshOthers();
+        }}
+      />
       <Panel title="Customer">
         <p>
           {customer.id ? (
@@ -202,9 +171,20 @@ export default function OrderPage() {
           )}{' '}
           <span className="text-muted">{customer.phone}</span>
         </p>
-        {order.deliveryAddress && (
-          <p className="mt-2 whitespace-pre-wrap">{order.deliveryAddress}</p>
-        )}
+        <p className="text-muted mt-2 text-sm">
+          Created by {order.source === 'agent' ? 'an AI agent' : 'your team'}
+          {order.conversationId && (
+            <>
+              {' from '}
+              <Link
+                href={`/dashboard/${business.id}/inbox/${order.conversationId}`}
+                className="text-brand font-semibold hover:underline"
+              >
+                this conversation
+              </Link>
+            </>
+          )}
+        </p>
         {order.note && <p className="text-muted mt-2 whitespace-pre-wrap">{order.note}</p>}
       </Panel>
       <Panel title="History">

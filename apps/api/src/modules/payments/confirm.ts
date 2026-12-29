@@ -5,9 +5,9 @@ import { withTransaction } from '../../database/connection.js';
 import { money } from '../../utils/money.js';
 import { ConversationModel } from '../conversations/conversation.model.js';
 import { addInternal } from '../conversations/conversation.service.js';
-import { CustomerModel } from '../customers/customer.model.js';
-import { OrderModel, PaymentModel, type Order } from '../orders/order.model.js';
-import { recordEvent } from '../orders/order.service.js';
+import { balanceOf } from '../orders/balance.js';
+import { OrderModel, type Order } from '../orders/order.model.js';
+import { creditOrder, recordEvent } from '../orders/order.service.js';
 import { PaymentAccountModel, PaymentAttemptModel, type PaymentAttempt } from './payment.model.js';
 import { openAccount } from './payments.js';
 import { PaymentError, type Charge } from './provider.js';
@@ -24,8 +24,9 @@ export const firstCheck = () => new Date(Date.now() + (CHECK_AFTER[0] ?? 1) * MI
 
 const PROBLEM_TEXT: Record<PaymentProblem, (order: number) => string> = {
   underpaid: (n) => `received too little for order #${n}`,
+  overpaid: (n) => `received more than was still open for order #${n}`,
   already_paid: (n) => `received a second payment for order #${n}`,
-  order_cancelled: (n) => `received a payment for order #${n}, which is cancelled`,
+  order_cancelled: (n) => `received a payment for order #${n}, which is cancelled or returned`,
   reversed: (n) => `took back the payment of order #${n}`,
 };
 
@@ -54,7 +55,7 @@ async function announce(
   return conversation._id;
 }
 
-/** Records money that the provider received. It settles the order only if everything fits. */
+/** Records money that the provider received, and credits what fits to the order. */
 async function settle(session: ClientSession, attempt: PaymentAttempt, charge: Charge) {
   const { businessId, orderId, provider, reference } = attempt;
   const now = new Date();
@@ -72,66 +73,40 @@ async function settle(session: ClientSession, attempt: PaymentAttempt, charge: C
   if (claimed.modifiedCount === 0) return null;
 
   const isTest = attempt.mode === 'test';
-  // More than the price is fine: the customer may have to pay the provider's fee.
-  const isEnough = charge.currency === attempt.currency && charge.amount >= attempt.amount;
-  const settled =
-    isEnough &&
-    (await OrderModel.findOneAndUpdate(
-      {
-        businessId,
-        _id: orderId,
-        status: 'open',
-        paymentStatus: 'unpaid',
-        total: attempt.amount,
-        currency: attempt.currency,
-      },
-      { paymentStatus: 'paid', paidAt: now, testPayment: isTest },
-      { session, returnDocument: 'after' },
-    ).lean());
-  const order =
-    settled || (await OrderModel.findOne({ businessId, _id: orderId }, null, { session }).lean());
-  if (!order) throw new Error('A payment belongs to an order that does not exist');
+  const before = await OrderModel.findOne({ businessId, _id: orderId }, null, { session }).lean();
+  if (!before) throw new Error('A payment belongs to an order that does not exist');
+  const balance = balanceOf(before);
+  // More than we asked for is the fee of the provider, which some customers have to pay. It does
+  // not count towards the order. An amount in another currency does not count at all.
+  const usable = charge.currency === before.currency ? Math.min(charge.amount, attempt.amount) : 0;
+  const credited = Math.min(usable, balance);
   let problem: PaymentProblem | null = null;
-  if (!settled) {
-    problem =
-      order.status === 'cancelled'
-        ? 'order_cancelled'
-        : order.paymentStatus === 'unpaid'
-          ? 'underpaid'
-          : 'already_paid';
+  if (before.status === 'cancelled' || before.fulfilmentStatus === 'returned') {
+    problem = 'order_cancelled';
+  } else if (balance === 0) problem = 'already_paid';
+  else if (usable > balance) problem = 'overpaid';
+  else if (charge.currency !== attempt.currency || charge.amount < attempt.amount) {
+    problem = 'underpaid';
   }
-
-  if (problem) {
-    await PaymentAttemptModel.updateOne(
-      { businessId, _id: attempt._id },
-      { problem, problemAt: now },
-      { session },
-    );
-  } else {
-    await PaymentModel.create(
-      [
-        {
-          businessId,
-          orderId,
+  const order =
+    credited > 0
+      ? await creditOrder(session, before, credited, isTest, {
           source: 'provider',
           provider,
           reference,
-          amount: order.total,
-          currency: order.currency,
-          status: 'succeeded',
-          test: isTest,
-        },
-      ],
-      { session },
-    );
-    if (order.customer.id && !isTest) {
-      await CustomerModel.updateOne(
-        { businessId, _id: order.customer.id },
-        { leadStatus: 'customer' },
-        { session },
-      );
-    }
-  }
+        })
+      : before;
+  await PaymentAttemptModel.updateOne(
+    { businessId, _id: attempt._id },
+    {
+      creditedAmount: credited,
+      // The amount that was missing may have been open no longer.
+      ...(problem && !(problem === 'underpaid' && order.paymentStatus === 'paid')
+        ? { problem, problemAt: now }
+        : {}),
+    },
+    { session },
+  );
   const detail = [
     money(charge.amount, charge.currency),
     `reference ${reference}`,
@@ -152,12 +127,12 @@ async function settle(session: ClientSession, attempt: PaymentAttempt, charge: C
 async function reverse(session: ClientSession, attempt: PaymentAttempt) {
   const { businessId, orderId, _id, provider } = attempt;
   const claimed = await PaymentAttemptModel.updateOne(
-    // Money that needed attention anyway has now been returned, so that problem is solved.
-    { businessId, _id, status: 'paid', problem: null },
-    { problem: 'reversed', problemAt: new Date() },
+    { businessId, _id, status: 'paid', creditedAmount: { $gt: 0 }, problem: { $ne: 'reversed' } },
+    { problem: 'reversed', problemAt: new Date(), resolvedAt: null },
     { session },
   );
   if (claimed.modifiedCount === 0) {
+    // Money that never counted has been returned, so that problem is solved.
     await PaymentAttemptModel.updateOne(
       { businessId, _id, problem: { $nin: ['reversed', null] }, resolvedAt: null },
       { resolvedAt: new Date() },

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useBusiness } from '@/components/dashboard/business-context';
 import { ImportCsv } from '@/components/dashboard/import-csv';
+import { StockCheck } from '@/components/products/stock-check';
 import { buttonVariants } from '@/components/ui/button';
 import { SelectField, TextField } from '@/components/ui/field';
 import { Badge, LinkList, PageHeader } from '@/components/ui/list';
@@ -88,6 +89,7 @@ export default function ProductsPage() {
           );
         }}
       </LinkList>
+      {can('products:write') && <StockCheck />}
       {can('products:write') && (
         <ImportCsv
           resource="products"

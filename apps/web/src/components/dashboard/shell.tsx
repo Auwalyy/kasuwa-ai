@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 import { useSessionActions } from '@/hooks/use-session';
 import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
+import { Notifications } from './notifications';
 
 /** Items without a path are not built yet, and are shown as such instead of linking nowhere. */
 const NAVIGATION: { label: string; icon: LucideIcon; path?: string }[] = [
@@ -38,7 +39,7 @@ const NAVIGATION: { label: string; icon: LucideIcon; path?: string }[] = [
   { label: 'Customers', icon: Users, path: 'customers' },
   { label: 'Products', icon: Package, path: 'products' },
   { label: 'Orders', icon: ShoppingBag, path: 'orders' },
-  { label: 'Automations', icon: Workflow },
+  { label: 'Automations', icon: Workflow, path: 'automations' },
   { label: 'Analytics', icon: BarChart3 },
   { label: 'Integrations', icon: Plug, path: 'integrations' },
   { label: 'Team', icon: UsersRound, path: 'team' },
@@ -115,6 +116,8 @@ export function DashboardShell({ session, current, children }: Props) {
             <option value="new">Add a business…</option>
           </select>
         </label>
+
+        <Notifications businessId={current.business.id} />
 
         <nav aria-label="Workspace">
           <ul className="space-y-0.5 text-sm">

@@ -17,9 +17,11 @@ import { formatMoney } from '@/lib/money';
 import { formatDateTime } from '@/lib/utils';
 
 const howPaid = (p: PaymentDto) =>
-  p.provider
-    ? `Confirmed by ${PAYMENT_PROVIDER_LABELS[p.provider]}`
-    : `${PAYMENT_METHOD_LABELS[p.method ?? ''] ?? 'Payment'}, recorded by your team`;
+  p.kind === 'refund'
+    ? 'Refund, recorded by your team'
+    : p.provider
+      ? `Confirmed by ${PAYMENT_PROVIDER_LABELS[p.provider]}`
+      : `${PAYMENT_METHOD_LABELS[p.method ?? ''] ?? 'Payment'}, recorded by your team`;
 
 export default function PaymentsPage() {
   const { business } = useBusiness();
@@ -50,8 +52,9 @@ export default function PaymentsPage() {
             </span>
             <span className="flex flex-wrap items-center gap-3">
               {p.test && <Badge>Test</Badge>}
-              {p.status === 'refunded' && <Badge>Refunded</Badge>}
+              {p.kind === 'refund' && <Badge>Refund</Badge>}
               <span className="font-semibold tabular-nums">
+                {p.kind === 'refund' && '-'}
                 {formatMoney(p.amount, p.currency)}
               </span>
             </span>

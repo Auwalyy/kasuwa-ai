@@ -6,7 +6,9 @@ import { loadEnv } from './config/env.js';
 import { createLogger } from './config/logger.js';
 import type { AppContext } from './context.js';
 import { connectDatabase, disconnectDatabase } from './database/connection.js';
+import { upgradeData } from './database/upgrade.js';
 import { sweepConversations } from './modules/agents/conversation-runner.js';
+import { sweepAutomations } from './modules/automations/engine.js';
 import { sweepFollowUps } from './modules/follow-ups/follow-up.service.js';
 import { sweepKnowledge } from './modules/knowledge/processing.js';
 import { sweepPayments } from './modules/payments/confirm.js';
@@ -25,6 +27,8 @@ const logger = createLogger(env);
 const background = new BackgroundTasks(logger);
 
 await connectDatabase(env);
+// In production, this belongs to the release step.
+if (env.NODE_ENV !== 'production') await upgradeData(logger);
 const realtime = new SocketRealtime(env, logger);
 const whatsapp = createWhatsApp(env);
 const ctx: AppContext = {
@@ -57,6 +61,7 @@ const sweep = setInterval(() => {
   background.run('sweep knowledge', () => sweepKnowledge(ctx));
   background.run('sweep payments', () => sweepPayments(ctx));
   background.run('sweep follow-ups', () => sweepFollowUps(ctx));
+  background.run('sweep automations', () => sweepAutomations(ctx));
 }, SWEEP_INTERVAL_MS);
 
 let stopping = false;

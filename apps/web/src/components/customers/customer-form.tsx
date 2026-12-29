@@ -26,6 +26,7 @@ export function CustomerForm({ customer, submitLabel, onSubmit }: Props) {
       location: customer?.location ?? '',
       language: (customer?.language ?? 'en') as LanguageCode,
       leadStatus: (customer?.leadStatus ?? 'new') as LeadStatus,
+      optedOut: customer?.optedOut ?? false,
       tags: customer?.tags.join(', ') ?? '',
     },
   });
@@ -89,6 +90,10 @@ export function CustomerForm({ customer, submitLabel, onSubmit }: Props) {
         error={errors.tags?.message}
         {...form.register('tags')}
       />
+      <label className="flex min-h-9 items-center gap-2 text-sm">
+        <input type="checkbox" className="accent-brand size-4" {...form.register('optedOut')} />
+        Does not want automatic messages
+      </label>
       <Button type="submit" pending={isSubmitting}>
         {submitLabel}
       </Button>

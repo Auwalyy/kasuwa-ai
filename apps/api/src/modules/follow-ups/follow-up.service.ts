@@ -6,8 +6,10 @@ import { withTransaction } from '../../database/connection.js';
 import type { Actor, BusinessContext } from '../../middleware/request-types.js';
 import { AppError, notFound } from '../../utils/errors.js';
 import { scheduleAgent } from '../agents/conversation-runner.js';
+import { startAutomations } from '../automations/start.js';
 import { ConversationModel } from '../conversations/conversation.model.js';
 import { addInternal } from '../conversations/conversation.service.js';
+import { CustomerModel } from '../customers/customer.model.js';
 import { FollowUpModel, type FollowUp } from './follow-up.model.js';
 
 const DAY = 86_400_000;
@@ -123,7 +125,8 @@ export async function sweepFollowUps(ctx: AppContext): Promise<void> {
     .sort({ dueAt: 1 })
     .limit(SWEEP_LIMIT)
     .lean();
-  for (const { businessId, _id, conversationId, note, byAgent, createdByName } of due) {
+  for (const followUp of due) {
+    const { businessId, _id, conversationId, customerId, note, byAgent, createdByName } = followUp;
     const forAgent = await withTransaction(async (session) => {
       const claimed = await FollowUpModel.updateOne(
         { businessId, _id, status: 'scheduled' },
@@ -134,7 +137,13 @@ export async function sweepFollowUps(ctx: AppContext): Promise<void> {
         session,
       }).lean();
       if (claimed.modifiedCount === 0 || !before) return null;
-      const isForAgent = byAgent && before.ai === 'active' && Object.keys(ctx.ai).length > 0;
+      const optedOut = await CustomerModel.exists({
+        businessId,
+        _id: customerId,
+        optedOut: true,
+      }).session(session);
+      const isForAgent =
+        byAgent && !optedOut && before.ai === 'active' && Object.keys(ctx.ai).length > 0;
       await ConversationModel.updateOne(
         { businessId, _id: conversationId },
         {
@@ -148,6 +157,14 @@ export async function sweepFollowUps(ctx: AppContext): Promise<void> {
       );
       const actor = { name: createdByName };
       await addInternal(session, before, 'event', actor, [`wanted a follow-up now: ${note}`]);
+      if (!followUp.byAutomation) {
+        await startAutomations(session, 'follow_up_due', {
+          businessId,
+          key: `follow-up:${_id.toString()}`,
+          conversationId,
+          customerId,
+        });
+      }
       return isForAgent;
     });
     if (forAgent === null) continue;

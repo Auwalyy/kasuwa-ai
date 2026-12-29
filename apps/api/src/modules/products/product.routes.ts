@@ -85,6 +85,13 @@ export function productRoutes(api: ApiRouter) {
   );
   api.tenant(
     'get',
+    '/businesses/:businessId/stock-check',
+    'products:write',
+    { summary: 'Compare every quantity with its recorded stock changes' },
+    ({ tenant }) => products.checkStock(tenant),
+  );
+  api.tenant(
+    'get',
     `${one}/stock-movements`,
     'products:read',
     { summary: 'List the latest 50 stock changes' },

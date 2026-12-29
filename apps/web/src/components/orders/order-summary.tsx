@@ -7,19 +7,27 @@ import { formatDate } from '@/lib/utils';
 export function OrderBadges({ order }: { order: OrderDto }) {
   if (order.status === 'cancelled') {
     return (
-      <span className="flex gap-2">
+      <span className="flex flex-wrap gap-2">
         <Badge tone="bad">Cancelled</Badge>
         {order.paymentStatus === 'refunded' && <Badge>Refunded</Badge>}
       </span>
     );
   }
   return (
-    <span className="flex gap-2">
+    <span className="flex flex-wrap gap-2">
       <Badge tone={order.paymentStatus === 'paid' ? 'good' : 'neutral'}>
         {PAYMENT_LABELS[order.paymentStatus]}
         {order.testPayment && ' (test)'}
       </Badge>
-      <Badge tone={order.fulfilmentStatus === 'delivered' ? 'good' : 'neutral'}>
+      <Badge
+        tone={
+          order.fulfilmentStatus === 'delivered'
+            ? 'good'
+            : order.fulfilmentStatus === 'delivery_failed'
+              ? 'bad'
+              : 'neutral'
+        }
+      >
         {FULFILMENT_LABELS[order.fulfilmentStatus]}
       </Badge>
     </span>

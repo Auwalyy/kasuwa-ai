@@ -27,7 +27,7 @@ export function OnlinePayment({ order, path, onChange }: Props) {
   const client = useQueryClient();
   const [chosen, setChosen] = useState<PaymentProviderName>();
   const [copied, setCopied] = useState(false);
-  const isPayable = order.status === 'open' && order.paymentStatus === 'unpaid';
+  const isPayable = order.balance > 0;
   const queryKey = ['order-payments', path];
   const { data, error, refetch } = useQuery({
     queryKey,
@@ -108,7 +108,7 @@ export function OnlinePayment({ order, path, onChange }: Props) {
               <TextField
                 label="Payment link"
                 readOnly
-                hint="It shows the order number and the amount, and works until the order is paid or cancelled."
+                hint="It asks for what is still to be paid, and works until the order is paid or cancelled."
                 value={link.url}
                 onFocus={(e) => e.target.select()}
               />

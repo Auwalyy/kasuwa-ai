@@ -52,7 +52,7 @@ const attemptSchema = new Schema(
     provider: { ...provider, immutable: true },
     mode: { ...mode, immutable: true },
     reference: { type: String, required: true, immutable: true },
-    /** What the order costs. */
+    /** What was still to be paid. */
     amount: { type: Number, required: true, immutable: true, validate: Number.isSafeInteger },
     currency: { type: String, required: true, immutable: true },
     url: { type: String, default: null },
@@ -60,6 +60,8 @@ const attemptSchema = new Schema(
     status: { type: String, enum: ['open', 'failed', 'paid'], default: 'open' },
     receivedAmount: { type: Number, default: null },
     receivedCurrency: { type: String, default: null },
+    /** How much of it counts towards the order. */
+    creditedAmount: { type: Number, default: 0 },
     problem: { type: String, enum: [...PAYMENT_PROBLEMS, null], default: null },
     problemAt: { type: Date, default: null },
     /** When a person dealt with the problem. */

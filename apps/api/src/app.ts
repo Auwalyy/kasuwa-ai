@@ -13,17 +13,20 @@ import { apiLimiter } from './middleware/rate-limit.js';
 import { accountRoutes } from './modules/account/account.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { agentRoutes } from './modules/agents/agent.routes.js';
+import { automationRoutes } from './modules/automations/automation.routes.js';
 import { businessRoutes } from './modules/businesses/business.routes.js';
 import { conversationRoutes } from './modules/conversations/conversation.routes.js';
 import { customerRoutes } from './modules/customers/customer.routes.js';
 import { invitationRoutes } from './modules/invitations/invitation.routes.js';
 import { knowledgeRoutes } from './modules/knowledge/knowledge.routes.js';
 import { membershipRoutes } from './modules/memberships/membership.routes.js';
+import { notificationRoutes } from './modules/notifications/notification.routes.js';
 import { orderRoutes } from './modules/orders/order.routes.js';
 import { followUpRoutes } from './modules/follow-ups/follow-up.routes.js';
 import { paymentRoutes } from './modules/payments/payment.routes.js';
 import { paymentWebhooks } from './modules/payments/webhook.routes.js';
 import { productRoutes } from './modules/products/product.routes.js';
+import { taskRoutes } from './modules/tasks/task.routes.js';
 import { whatsAppWebhooks } from './modules/whatsapp/webhook.routes.js';
 import { whatsAppRoutes } from './modules/whatsapp/whatsapp.routes.js';
 import { AppError } from './utils/errors.js';
@@ -90,6 +93,9 @@ export function createApp(ctx: AppContext): Express {
   whatsAppRoutes(api, ctx);
   paymentRoutes(api, ctx);
   followUpRoutes(api, ctx);
+  automationRoutes(api);
+  taskRoutes(api);
+  notificationRoutes(api);
   const openApi = buildOpenApi(api.docs);
 
   // Comes first: the signature covers the unparsed body, and the limits for browsers do not fit.

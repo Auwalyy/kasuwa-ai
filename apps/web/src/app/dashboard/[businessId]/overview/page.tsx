@@ -11,6 +11,8 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Check, Circle } from 'lucide-react';
 import Link from 'next/link';
 import { useBusiness } from '@/components/dashboard/business-context';
+import { Attention } from '@/components/dashboard/attention';
+import { Tasks } from '@/components/dashboard/tasks';
 import { Button } from '@/components/ui/button';
 import { LoadError, Notice, Panel, Skeleton } from '@/components/ui/feedback';
 import { useSessionActions } from '@/hooks/use-session';
@@ -38,10 +40,17 @@ const ACTION_LABELS: Record<string, string> = {
   'order.payment_recorded': 'recorded a payment',
   'order.refund_recorded': 'recorded a refund',
   'order.cancelled': 'cancelled an order',
+  'order.returned': 'recorded a return',
+  'order.delivery_fee_changed': 'changed a delivery fee',
   'payment_account.connected': 'connected a payment account',
   'payment_account.updated': 'updated a payment account',
   'payment_account.disconnected': 'disconnected a payment account',
   'payment.problem_resolved': 'solved a payment problem',
+  'automation.created': 'created an automation',
+  'automation.updated': 'changed an automation',
+  'automation.activated': 'activated an automation',
+  'automation.paused': 'paused an automation',
+  'automation.deleted': 'deleted an automation',
 };
 
 function SetupPanel() {
@@ -112,9 +121,13 @@ function SalesFigures() {
   if (!data) return <Skeleton className="h-28" />;
   const period = `last ${data.days} days`;
   const figures = [
-    ['Money received', formatMoney(data.revenue, data.currency), `${period}, without refunds`],
+    [
+      'Revenue',
+      formatMoney(data.revenue, data.currency),
+      `${period}, fully paid orders minus refunds`,
+    ],
     ['Orders', String(data.orders), `${period}, without cancelled`],
-    ['Waiting for payment', String(data.unpaidOrders), 'open orders'],
+    ['Waiting for payment', String(data.unpaidOrders), 'open orders, not fully paid'],
     ['New customers', String(data.newCustomers), period],
     ['Open conversations', String(data.openConversations), 'of any age'],
     ['Unread conversations', String(data.unreadConversations), 'open, not read by the team'],
@@ -168,8 +181,10 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold tracking-tight">{business.name}</h1>
+      {can('orders:read') && <Attention />}
       {can('orders:read') && <SalesFigures />}
       {!business.onboardingCompletedAt && can('business:update') && <SetupPanel />}
+      {can('tasks:manage') && <Tasks />}
       {can('audit:read') && <ActivityPanel />}
     </div>
   );

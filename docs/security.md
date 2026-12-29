@@ -51,6 +51,14 @@
   but no name, address or products.
 - Card details are entered at the provider only.
 
+## Automations
+
+- Only owners, admins and managers can change them, and each change is in the audit log.
+- They can write only to customers who wrote first. WhatsApp's 24-hour rule applies, and afterwards only approved templates.
+- Customers stop automatic messages with STOP, UNSUBSCRIBE or DAINA, and allow them again with START.
+- They cannot record payments, refund, cancel orders or run code. Names and other values are inserted as plain text.
+- Stopping messages is not yet a record of consent for marketing.
+
 ## Knowledge base
 
 - Files are accepted from members with permission only, up to 5 MB, and the content must match the file name.

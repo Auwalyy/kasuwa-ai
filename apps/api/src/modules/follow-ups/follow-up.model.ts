@@ -19,6 +19,8 @@ const followUpSchema = new Schema(
     createdByName: { type: String, required: true },
     /** An agent may keep its own promises. Those of people are always left to people. */
     byAgent: { type: Boolean, required: true },
+    /** Made by an automation. It then starts no other automation when it is due. */
+    byAutomation: { type: Boolean, default: false },
   },
   { timestamps: true },
 );

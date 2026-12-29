@@ -47,6 +47,11 @@ export const PERMISSIONS = [
   'agents:write',
   'knowledge:read',
   'knowledge:write',
+  /** See automations and what they did. */
+  'automations:read',
+  /** Create, change, activate, pause and delete automations. */
+  'automations:write',
+  'tasks:manage',
   /** Connect channels and see their settings. */
   'integrations:manage',
   /** Decide which account receives the money of customers. For owners only. */
@@ -74,6 +79,9 @@ const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
     'agents:write',
     'knowledge:read',
     'knowledge:write',
+    'automations:read',
+    'automations:write',
+    'tasks:manage',
   ],
   sales_agent: [
     'business:read',
@@ -87,6 +95,7 @@ const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
     'conversations:write',
     'agents:read',
     'knowledge:read',
+    'tasks:manage',
   ],
   support_agent: [
     'business:read',
@@ -99,6 +108,7 @@ const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
     'conversations:write',
     'agents:read',
     'knowledge:read',
+    'tasks:manage',
   ],
   viewer: ['business:read', 'customers:read', 'products:read', 'orders:read', 'conversations:read'],
 };

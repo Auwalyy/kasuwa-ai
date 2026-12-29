@@ -9,8 +9,9 @@ Nothing has been deployed yet. These steps follow from the code and are untested
    uses HTTPS and `EMAIL_PROVIDER=smtp`. Keep `SESSION_SECRET`, `MONGODB_URI` and `SMTP_URL` in a
    secret manager.
 3. Build with `npm ci && npm run build:packages && npm run build:api`.
-4. Run `npm run db:indexes -w @kasuwa/api` before each release. Indexes are not created automatically in
-   production, and uniqueness rules depend on them.
+4. Make a backup, then run `npm run db:indexes -w @kasuwa/api` before each release. It brings the data of earlier versions
+   up to date and creates the indexes. Neither happens automatically in production, and uniqueness rules depend on
+   the indexes. Stop the old version first if a release changes orders or payments.
 5. Start with `npm run start -w @kasuwa/api`. Use `/health` for liveness and `/ready` for readiness.
 
 On Cloud Run, keep the CPU allocated outside requests and at least one instance running, because emails and AI replies

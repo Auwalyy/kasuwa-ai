@@ -2,7 +2,7 @@ import type { MessageDto, WhatsAppTemplateDto } from '@kasuwa/shared-types';
 import type { SendTemplateInput } from '@kasuwa/validators';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
-import type { TenantContext } from '../../middleware/request-types.js';
+import type { BusinessContext, TenantContext } from '../../middleware/request-types.js';
 import { AppError } from '../../utils/errors.js';
 import { sendReply } from '../conversations/conversation.service.js';
 import type { UserDocument } from '../users/user.model.js';
@@ -52,7 +52,7 @@ function isSupported({ components }: Template) {
  */
 export async function listTemplates(
   ctx: AppContext,
-  { businessId }: TenantContext,
+  { businessId }: BusinessContext,
 ): Promise<WhatsAppTemplateDto[]> {
   const whatsapp = requireWhatsApp(ctx);
   const connection = await WhatsAppConnectionModel.findOne({ businessId }).lean();
@@ -82,14 +82,12 @@ export async function listTemplates(
   });
 }
 
-/** Sends an approved template, which is allowed after the reply window has closed too. */
-export async function sendTemplate(
+/** Fills in an approved template, or refuses if anything is missing. */
+export async function buildTemplate(
   ctx: AppContext,
-  tenant: TenantContext,
-  actor: UserDocument,
-  conversationId: string,
-  { idempotencyKey, name, language, values }: SendTemplateInput,
-): Promise<MessageDto> {
+  tenant: BusinessContext,
+  { name, language, values }: Pick<SendTemplateInput, 'name' | 'language' | 'values'>,
+) {
   const template = (await listTemplates(ctx, tenant)).find(
     (t) => t.name === name && t.language === language,
   );
@@ -107,13 +105,24 @@ export async function sendTemplate(
   // Numbered variables go in their order, named ones with their name.
   const isNumbered = variables.every((v) => /^\d+$/.test(v));
   const ordered = isNumbered ? variables.toSorted((a, b) => Number(a) - Number(b)) : variables;
-  return sendReply(ctx, tenant, actor, conversationId, {
-    idempotencyKey,
+  return {
     text: template.text.replace(VARIABLE, (_match, v: string) => values[v] ?? ''),
     template: {
       name,
       language,
       parameters: ordered.map((v) => ({ name: isNumbered ? null : v, text: values[v] ?? '' })),
     },
-  });
+  };
+}
+
+/** Sends an approved template, which is allowed after the reply window has closed too. */
+export async function sendTemplate(
+  ctx: AppContext,
+  tenant: TenantContext,
+  actor: UserDocument,
+  conversationId: string,
+  { idempotencyKey, ...choice }: SendTemplateInput,
+): Promise<MessageDto> {
+  const content = await buildTemplate(ctx, tenant, choice);
+  return sendReply(ctx, tenant, actor, conversationId, { idempotencyKey, ...content });
 }

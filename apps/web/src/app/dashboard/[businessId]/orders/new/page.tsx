@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { useBusiness } from '@/components/dashboard/business-context';
+import { DeliveryFields, NO_DETAILS } from '@/components/orders/delivery-panel';
 import { Picker } from '@/components/orders/picker';
 import { Button } from '@/components/ui/button';
 import { Notice, Panel } from '@/components/ui/feedback';
@@ -27,14 +28,16 @@ function OrderForm() {
   const { business } = useBusiness();
   const router = useRouter();
   const client = useQueryClient();
-  const preselected = useSearchParams().get('customer');
+  const params = useSearchParams();
+  const preselected = params.get('customer');
+  const conversationId = params.get('conversation');
   // One key per intended order: pressing the button again after a lost connection is safe.
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [chosen, setChosen] = useState<CustomerDto | null | undefined>();
   const [lines, setLines] = useState<Line[]>([]);
   const [discount, setDiscount] = useState('');
   const [deliveryFee, setDeliveryFee] = useState('');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [delivery, setDelivery] = useState(NO_DETAILS);
   const [note, setNote] = useState('');
 
   const linked = useQuery({
@@ -63,13 +66,15 @@ function OrderForm() {
         items: lines.map((l) => ({ variantId: l.variant.id, quantity: l.quantity })),
         discount: discountAmount,
         deliveryFee: feeAmount,
-        deliveryAddress,
+        ...delivery,
         note,
+        // The conversation belongs to the customer it was opened with.
+        ...(conversationId && customer?.id === preselected && { conversationId }),
       }),
     onSuccess: async (order) => {
       await Promise.all(
-        ['orders', 'products', 'product', 'customers', 'sales-summary'].map((resource) =>
-          client.invalidateQueries({ queryKey: [resource, business.id] }),
+        ['orders', 'products', 'product', 'customers', 'sales-summary', 'operations'].map(
+          (resource) => client.invalidateQueries({ queryKey: [resource, business.id] }),
         ),
       );
       router.replace(`/dashboard/${business.id}/orders/${order.id}`);
@@ -225,13 +230,7 @@ function OrderForm() {
               error={feeAmount === null ? 'Enter an amount, such as 2500' : undefined}
             />
           </div>
-          <TextArea
-            label="Delivery address (optional)"
-            rows={2}
-            maxLength={500}
-            value={deliveryAddress}
-            onChange={(e) => setDeliveryAddress(e.target.value)}
-          />
+          <DeliveryFields value={delivery} onChange={setDelivery} />
           <TextArea
             label="Note (optional)"
             rows={2}

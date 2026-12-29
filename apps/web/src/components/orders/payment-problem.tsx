@@ -23,7 +23,9 @@ export function PaymentProblem({
         <strong className="font-semibold">
           Order #{p.orderNumber}: {PAYMENT_PROBLEM_LABELS[p.problem]}.
         </strong>{' '}
-        {name} {p.problem === 'reversed' ? 'returned' : 'received'}{' '}
+        {p.problem === 'overpaid'
+          ? 'To be returned:'
+          : `${name} ${p.problem === 'reversed' ? 'returned' : 'received'}`}{' '}
         {formatMoney(p.amount, p.currency)}
         {p.test && ' (test)'}. Reference: <span className="break-all">{p.reference}</span>
       </Notice>

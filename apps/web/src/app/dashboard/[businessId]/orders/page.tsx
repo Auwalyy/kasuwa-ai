@@ -1,8 +1,9 @@
 'use client';
 
-import type { OrderDto } from '@kasuwa/shared-types';
+import { ORDER_VIEWS, type OrderDto } from '@kasuwa/shared-types';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useState } from 'react';
 import { useBusiness } from '@/components/dashboard/business-context';
 import { OrderSummary } from '@/components/orders/order-summary';
 import { buttonVariants } from '@/components/ui/button';
@@ -10,12 +11,16 @@ import { SelectField, TextField } from '@/components/ui/field';
 import { LinkList, PageHeader } from '@/components/ui/list';
 import { useDebounced } from '@/hooks/use-debounced';
 import { usePages } from '@/hooks/use-pages';
-import { FULFILMENT_LABELS, PAYMENT_LABELS, toOptions } from '@/lib/labels';
+import { FULFILMENT_LABELS, ORDER_VIEW_LABELS, PAYMENT_LABELS, toOptions } from '@/lib/labels';
 
 const all = { value: '', label: 'All' };
 
-export default function OrdersPage() {
+function Orders() {
   const { business, can } = useBusiness();
+  const router = useRouter();
+  // Part of the address, so that the overview can link to it.
+  const chosen = useSearchParams().get('view');
+  const view = ORDER_VIEWS.find((v) => v === chosen) ?? '';
   const [number, setNumber] = useState('');
   const [paymentStatus, setPaymentStatus] = useState('');
   const [fulfilmentStatus, setFulfilmentStatus] = useState('');
@@ -23,6 +28,7 @@ export default function OrdersPage() {
     number: useDebounced(number),
     paymentStatus,
     fulfilmentStatus,
+    view,
   });
   const base = `/dashboard/${business.id}/orders`;
   return (
@@ -40,7 +46,13 @@ export default function OrdersPage() {
           </Link>
         )}
       </PageHeader>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <SelectField
+          label="Needs you"
+          options={[{ value: '', label: 'All orders' }, ...toOptions(ORDER_VIEW_LABELS)]}
+          value={view}
+          onChange={(e) => router.replace(e.target.value ? `${base}?view=${e.target.value}` : base)}
+        />
         <TextField
           label="Order number"
           inputMode="numeric"
@@ -63,10 +75,22 @@ export default function OrdersPage() {
       <LinkList
         list={list}
         href={(o) => `${base}/${o.id}`}
-        empty={number || paymentStatus || fulfilmentStatus ? 'No orders match.' : 'No orders yet.'}
+        empty={
+          view || number || paymentStatus || fulfilmentStatus
+            ? 'No orders match.'
+            : 'No orders yet.'
+        }
       >
         {(order) => <OrderSummary order={order} />}
       </LinkList>
     </div>
+  );
+}
+
+export default function OrdersPage() {
+  return (
+    <Suspense>
+      <Orders />
+    </Suspense>
   );
 }

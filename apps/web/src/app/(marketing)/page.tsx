@@ -3,12 +3,18 @@ import { buttonVariants } from '@/components/ui/button';
 
 const available = [
   ['Customers, products and orders', 'One place for your catalogue, stock and sales.'],
-  ['A shared inbox', 'Assignment, private notes and live updates. Channels are not connected yet.'],
+  ['A shared inbox', 'Assignment, private notes and live updates, for the whole team.'],
+  [
+    'Orders you can trust',
+    'Deposits, delivery steps, returns and refunds, each with a full history.',
+  ],
+  ['Automations', 'Payment reminders, thank-you messages and alerts, within clear limits.'],
   ['A workspace per business', 'Run several businesses from one account, each fully separate.'],
   ['Roles for your team', 'Decide who can change settings, invite people or only look.'],
   ['A record of every change', 'See who changed what, and when.'],
 ];
 const building = [
+  // Built, but not yet proven with real accounts.
   ['AI sales and support agents', 'Answers grounded in your own prices, stock and policies.'],
   ['WhatsApp, Instagram and web chat', 'Connected through the official Meta platforms.'],
   ['Payment links', 'Paid status confirmed by Paystack or Flutterwave, never by screenshot.'],
@@ -35,11 +41,11 @@ export default function HomePage() {
     <>
       <section className="mx-auto max-w-6xl px-6 pt-16 sm:pt-24">
         <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">
-          Turn customer conversations into sales
+          From customer conversation to completed order
         </h1>
         <p className="text-muted mt-6 max-w-xl text-lg">
-          KASUWA AI is the AI revenue operating system for African businesses. It is in development,
-          for online retailers in Nigeria first.
+          KASUWA AI helps social-commerce businesses turn customer conversations into organised,
+          verified and fulfilled orders. It is in development, for fashion sellers in Lagos first.
         </p>
         <Link href="/register" className={buttonVariants({ className: 'mt-8' })}>
           Create your workspace

@@ -8,6 +8,7 @@ import type {
   CustomerInterestDto,
   KnowledgeSourceDto,
   OrderDto,
+  OrderView,
   PaymentProblem,
   WhatsAppConnectionDto,
 } from '@kasuwa/shared-types';
@@ -22,13 +23,26 @@ export const LEAD_LABELS: Record<LeadStatus, string> = {
 };
 export const PAYMENT_LABELS: Record<OrderDto['paymentStatus'], string> = {
   unpaid: 'Unpaid',
+  partially_paid: 'Part paid',
   paid: 'Paid',
   refunded: 'Refunded',
 };
 export const FULFILMENT_LABELS: Record<OrderDto['fulfilmentStatus'], string> = {
-  unfulfilled: 'Not shipped',
+  unfulfilled: 'Not packed',
+  processing: 'Packing',
+  ready: 'Ready for dispatch',
   shipped: 'Shipped',
+  delivery_failed: 'Delivery failed',
   delivered: 'Delivered',
+  returned: 'Returned',
+};
+export const ORDER_VIEW_LABELS: Record<OrderView, string> = {
+  to_pack: 'Paid, to be packed',
+  to_ship: 'Ready for dispatch',
+  delivery_failed: 'Delivery failed',
+  to_collect: 'Delivered, but not fully paid',
+  part_paid: 'Part paid',
+  unpaid_old: 'Unpaid for more than 2 days',
 };
 export const CHANNEL_LABELS: Record<Channel, string> = {
   whatsapp: 'WhatsApp',
@@ -92,8 +106,9 @@ export const WHATSAPP_STATUS_LABELS: Record<WhatsAppConnectionDto['status'], str
 };
 export const PAYMENT_PROBLEM_LABELS: Record<PaymentProblem, string> = {
   underpaid: 'Paid too little, so the order is still unpaid',
+  overpaid: 'Paid more than was still open',
   already_paid: 'Paid a second time',
-  order_cancelled: 'Paid after the order was cancelled',
+  order_cancelled: 'Paid after the order was cancelled or returned',
   reversed: 'The payment was returned to the customer',
 };
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {

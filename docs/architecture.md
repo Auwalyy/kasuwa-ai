@@ -45,7 +45,7 @@ model in `src/scripts/create-indexes.ts`, and add its endpoints to the cross-ten
 | `variants`                   | yes          | The unit that is priced and stocked. SKU is unique per business. |
 | `stockmovements`             | yes          | One entry per stock change. They add up to the quantity.         |
 | `orders`, `orderevents`      | yes          | Names and prices are copied at the time of sale.                 |
-| `payments`                   | yes          | One per order. `source` says who confirmed it.                   |
+| `payments`                   | yes          | One entry per payment or refund. `source` says who confirmed it. |
 | `conversations`, `messages`  | yes          | Messages also hold private notes and events such as assignments. |
 | `agents`                     | yes          | One active customer agent per channel, enforced by an index.     |
 | `agentruns`                  | yes          | One per answer, with tools, tokens and cost.                     |
@@ -57,6 +57,10 @@ model in `src/scripts/create-indexes.ts`, and add its endpoints to the cross-ten
 | `paymentlinks`               | yes          | One per order. The token is the customer's permission.           |
 | `paymentattempts`            | yes          | Each payment page opened at a provider, and what came of it.     |
 | `followups`                  | yes          | Reminders to write to a customer again.                          |
+| `automations`                | yes          | Trigger, waiting time, conditions and actions.                   |
+| `automationruns`             | yes          | One per event and automation. Kept for 180 days.                 |
+| `tasks`                      | yes          | Open work for the team.                                          |
+| `notifications`              | yes          | One per person. Kept for 90 days.                                |
 | `whatsappconnections`        | yes          | One per business and per number. Credentials are encrypted.      |
 | `earlystatuses`              | yes          | Delivery reports that came before their message. TTL index.      |
 | `ratelimits`                 | no           | Fixed-window counters. TTL index.                                |
@@ -70,8 +74,39 @@ changes also increment a counter on the business, so two owners cannot leave at 
 - Creating an order reserves stock, takes the next number and writes the history in one transaction.
 - `idempotencyKey` is required. A repeated request returns the first order. The same key with different
   content is refused. AI agents must use one key per intended order.
-- Status changes include the expected current status in the update, so simultaneous changes cannot both win.
-- Revenue is the total of orders paid in the period and not refunded.
+- `changeOrder` makes every change by a person. It writes to the order first, so simultaneous changes conflict in the
+  database and the later one runs again with current data. A request key on the history entry recognises repeated requests.
+- `creditOrder` is the only code that raises the paid amount, for the team and for providers.
+- Revenue is the total of orders that were fully paid in the period, minus their refunds. Deposits are not revenue yet.
+- `upgradeData` brings documents of earlier versions up to date. It runs in the release step, and at every start in
+  development.
+
+An order has three separate states instead of one long list, because goods and money do not move together:
+
+| State      | Values                                                                        |
+| ---------- | ----------------------------------------------------------------------------- |
+| Order      | open, cancelled                                                               |
+| Payment    | unpaid, partially paid, paid, refunded                                        |
+| Fulfilment | unfulfilled, processing, ready, shipped, delivery failed, delivered, returned |
+
+`FULFILMENT_STEPS` lists the allowed steps. The API and the screens use the same list. Drafts and orders waiting for
+confirmation do not exist as orders: an order proposed by an agent waits as an `AgentAction` until someone approves it, and
+reserves no stock before that.
+
+Deliveries are recorded by hand. To connect a delivery company later, let its adapter call `updateFulfilment` with an actor
+of its own, as payment providers do with `creditOrder`. There is no such adapter, and no interface for one, until a real
+provider and its documentation have been examined.
+
+## Automations
+
+- Events call `startAutomations` inside their own transaction, so a run exists exactly if the event happened. A unique key
+  per event prevents a second run. `scan.ts` finds conversations in which nothing has happened for the chosen time.
+- A run is `waiting`, `running`, and then `succeeded`, `failed` or `skipped`. Each action and the progress of the run are
+  stored in one transaction. A message is sent only after that, so it is never sent twice.
+- Faults are tried again after 1, 5 and 30 minutes. Refusals are not. A person can continue a failed run where it stopped.
+- **Changes made by automations start no other automations.** This rules out loops.
+- Limits: 50 automations and 2,000 runs a day per business, 3 automatic messages per customer in 24 hours, none after STOP,
+  and delayed ones only between 8:00 and 20:00 of the business.
 
 ## Online payments
 
@@ -154,6 +189,8 @@ Socket.IO adapter, for example with Redis, before running several instances.
 ## Differences from the original brief
 
 - Stock is a field of the variant instead of a separate Inventory model.
+- Automations and other background work use queues in MongoDB instead of BullMQ and Redis. They are part of the same
+  transaction as the event, and there is one server less to run.
 
 - Dashboard URLs are `/dashboard/<businessId>/...`, so tabs for different businesses cannot mix.
 - Sessions are opaque and revocable, instead of access and refresh tokens.

@@ -3,12 +3,17 @@ import type { ClientSession, Types } from 'mongoose';
 import type { AppContext } from '../../context.js';
 import { isDuplicateKeyError, withTransaction } from '../../database/connection.js';
 import { scheduleAgent } from '../agents/conversation-runner.js';
+import { startAutomations } from '../automations/start.js';
 import { CustomerModel } from '../customers/customer.model.js';
+import { announceCustomer } from '../customers/customer.service.js';
 import { ConversationModel, MessageModel, type MessageMedia } from './conversation.model.js';
 
 const MAX_ATTEMPTS = 3;
 /** Later messages were held up by an outage. Their real age decides whether an agent answers. */
 const LATE = 10 * 60_000;
+/** The whole message, in English or Hausa. It ends or allows automatic messages again. */
+const STOP = /^\s*(?:stop|unsubscribe|daina)[\s.!]*$/i;
+const START = /^\s*start[\s.!]*$/i;
 
 export interface IncomingMessage {
   /** Must come from the channel's own verified connection, never from the message itself. */
@@ -46,6 +51,7 @@ async function findOrCreateCustomer(
     session,
   });
   if (!created) throw new Error('Customer was not created');
+  await announceCustomer(session, businessId, created._id);
   return created._id;
 }
 
@@ -65,6 +71,7 @@ async function store(session: ClientSession, message: IncomingMessage): Promise<
         lastMessageText: text.slice(0, 200),
         lastMessageFromCustomer: true,
         lastMessageAt: now,
+        waitingSince: known?.waitingSince ?? now,
         aiPendingAt: now.getTime() - sentAt.getTime() > LATE ? sentAt : now,
       },
       $max: { lastInboundAt: sentAt },
@@ -73,6 +80,18 @@ async function store(session: ClientSession, message: IncomingMessage): Promise<
     },
     { session, upsert: true, returnDocument: 'after' },
   ).orFail();
+  if (!known) {
+    await startAutomations(session, 'conversation_started', {
+      businessId,
+      key: `conversation:${conversation._id.toString()}`,
+      conversationId: conversation._id,
+      customerId,
+    });
+  }
+  const wish = STOP.test(text) ? true : START.test(text) ? false : null;
+  if (wish !== null) {
+    await CustomerModel.updateOne({ businessId, _id: customerId }, { optedOut: wish }, { session });
+  }
   await MessageModel.create(
     [
       {

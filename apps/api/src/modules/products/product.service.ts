@@ -1,4 +1,10 @@
-import type { ImportResultDto, Page, ProductDto, StockMovementDto } from '@kasuwa/shared-types';
+import type {
+  ImportResultDto,
+  Page,
+  ProductDto,
+  StockMismatchDto,
+  StockMovementDto,
+} from '@kasuwa/shared-types';
 import {
   createProductSchema,
   type AdjustStockInput,
@@ -9,12 +15,13 @@ import {
   type UpdateProductInput,
   type UpdateVariantInput,
 } from '@kasuwa/validators';
-import type { ClientSession, Types } from 'mongoose';
+import { Types, type ClientSession } from 'mongoose';
 import { isDuplicateKeyError, withTransaction } from '../../database/connection.js';
 import type { Actor, BusinessContext, TenantContext } from '../../middleware/request-types.js';
 import { AppError, conflict, notFound } from '../../utils/errors.js';
 import { contains, toPage } from '../../utils/query.js';
 import { recordAudit, type AuditAction } from '../audit/audit.service.js';
+import { startAutomations } from '../automations/start.js';
 import type { UserDocument } from '../users/user.model.js';
 import {
   ProductModel,
@@ -23,6 +30,9 @@ import {
   type Product,
   type Variant,
 } from './product.model.js';
+
+/** With this many pieces or fewer, a variant is running out. */
+export const LOW_STOCK = 5;
 
 const MAX_VARIANTS = 100;
 
@@ -109,6 +119,18 @@ export async function recordMovement(
     ],
     { session },
   );
+  if (change >= 0) return;
+  const left = await VariantModel.findOne({ businessId, _id: variant._id }, null, {
+    session,
+  }).lean();
+  // Only at the moment when it passes the limit, not with every sale after that.
+  if (left && left.quantity <= LOW_STOCK && left.quantity - change > LOW_STOCK) {
+    await startAutomations(session, 'low_stock', {
+      businessId,
+      productId: variant.productId,
+      key: `stock:${new Types.ObjectId().toString()}`,
+    });
+  }
 }
 
 async function insertVariants(
@@ -340,3 +362,35 @@ export async function importProducts(
   }
   return result;
 }
+
+/**
+ * Every change of stock is recorded together with the change itself, so the two always agree. A
+ * difference means that something else wrote to the database.
+ */
+export const checkStock = ({ businessId }: TenantContext): Promise<StockMismatchDto[]> =>
+  // One snapshot, so that a sale at this moment is not mistaken for a difference.
+  withTransaction(async (session) => {
+    const sums = await StockMovementModel.aggregate<{ _id: Types.ObjectId; recorded: number }>([
+      { $match: { businessId } },
+      { $group: { _id: '$variantId', recorded: { $sum: '$change' } } },
+    ]).session(session);
+    const recorded = new Map(sums.map((s) => [s._id.toString(), s.recorded]));
+    const variants = await VariantModel.find({ businessId }, null, { session }).lean();
+    const wrong = variants.filter((v) => (recorded.get(v._id.toString()) ?? 0) !== v.quantity);
+    const found = await ProductModel.find(
+      { businessId, _id: { $in: wrong.map((v) => v.productId) } },
+      'name',
+      { session },
+    ).lean();
+    const names = new Map(found.map((p) => [p._id.toString(), p.name]));
+    return wrong.map((v) => {
+      const name = names.get(v.productId.toString()) ?? 'Unknown product';
+      return {
+        productId: v.productId.toString(),
+        variantId: v._id.toString(),
+        name: v.name === 'Default' ? name : `${name}, ${v.name}`,
+        quantity: v.quantity,
+        recorded: recorded.get(v._id.toString()) ?? 0,
+      };
+    });
+  });

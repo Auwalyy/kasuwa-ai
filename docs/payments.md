@@ -36,7 +36,7 @@ card details. Only the owner can connect an account.
 2. When the customer presses **Pay**, the server opens a payment page at the provider. The amount comes from the order.
 3. A webhook, the return of the customer, a team member, an agent or the clock makes the server **ask the provider**.
    Nothing else can confirm a payment: not the content of a webhook, the address in the browser or a screenshot.
-4. The order becomes paid if it is open and unpaid, and the amount and currency fit.
+4. What arrived counts towards the order, up to the amount we asked for. The order becomes paid when nothing is left.
 
 Without a webhook, the server asks after 1 minute, then less and less often, at most an hour apart, for three days.
 
@@ -44,14 +44,24 @@ Without a webhook, the server asks after 1 minute, then less and less often, at 
 
 These cases appear on the order, under **Orders > Payments** and in the customer's conversation:
 
-| Case                     | What happened                                                  |
-| ------------------------ | -------------------------------------------------------------- |
-| Paid too little          | The order stays unpaid                                         |
-| Paid a second time       | For example online, after the team had recorded a transfer     |
-| Paid after cancellation  | The provider's page was still open                             |
-| Returned to the customer | Reported by Paystack only. The order still counts as paid here |
+| Case                     | What happened                                                           |
+| ------------------------ | ----------------------------------------------------------------------- |
+| Paid too little          | It counts as a part payment. Solved by itself once the rest is paid     |
+| Paid more than was open  | For example after the team had recorded a deposit. Shows what to return |
+| Paid a second time       | For example online, after the team had recorded a transfer              |
+| Paid after cancellation  | Or after all goods came back. The provider's page was still open        |
+| Returned to the customer | Reported by Paystack only. The order still counts as paid here          |
 
 Marking a case as solved records what you did. It moves no money.
+
+## Part payments and refunds
+
+- The team can record any part of what is open. The order shows what was received and what is still to be paid.
+- A bank reference that is already recorded is refused, because the same receipt is often sent twice. If one transfer
+  really pays for several orders, the person can confirm that.
+- A paid order can be refunded in part. Before that, only everything received can be refunded.
+- An order that still holds money cannot be cancelled. Refund it first. Keeping a deposit after a cancellation cannot be
+  recorded yet.
 
 ## Limits
 
@@ -59,9 +69,8 @@ Marking a case as solved records what you did. It moves no money.
   price. The page of KASUWA AI shows the price of the order, without a fee.
 - **Refunds are made in the provider's dashboard** and then recorded on the order. Refunds and disputes at Flutterwave are
   not noticed automatically.
-- The total of an order cannot change, so a delivery fee must be known when the order is created. Orders made by agents
-  do not contain one.
 - A payment page that is already open at the provider cannot be closed.
 - After disconnecting, or switching to another account or mode, payments that were still open are no longer confirmed.
-- An order is paid at once and in full. There are no instalments.
+- Payment links always ask for everything that is open. The team can record deposits, but customers cannot choose an
+  amount online.
 - Payments in test mode are marked and do not count as revenue.

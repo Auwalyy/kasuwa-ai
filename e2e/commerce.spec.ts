@@ -70,7 +70,7 @@ test('a retailer adds stock and a customer, sells, gets paid and refunds', async
   await expect(page.getByRole('heading', { name: 'Order #1' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Mark as paid' }).click();
-  await expect(page.getByText('recorded payment: bank transfer')).toBeVisible();
+  await expect(page.getByText('recorded payment: NGN 32,001, bank transfer')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Cancel order' })).toBeHidden();
   await shot('order');
   await openPage(page, 'Overview');
@@ -78,7 +78,7 @@ test('a retailer adds stock and a customer, sells, gets paid and refunds', async
   // Each figure is checked in its own card, because the order page shows the same total.
   const figure = (label: string) =>
     page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) });
-  await expect(figure('Money received')).toContainText('₦32,001');
+  await expect(figure('Revenue')).toContainText('₦32,001');
   await expect(figure('Orders')).toContainText('1');
   await expect(figure('Waiting for payment')).toContainText('0');
   await expect(page.getByText('recorded a payment')).toBeVisible();
@@ -89,7 +89,7 @@ test('a retailer adds stock and a customer, sells, gets paid and refunds', async
   await page.getByRole('button', { name: 'Record refund' }).click();
   await page.getByLabel('Reason').fill('Wrong size');
   await page.getByRole('dialog').getByRole('button', { name: 'Record refund' }).click();
-  await expect(page.getByText('recorded a refund: Wrong size')).toBeVisible();
+  await expect(page.getByText('recorded a refund: NGN 32,001, Wrong size')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel order' }).click();
   await page
     .getByRole('dialog', { name: /Cancel/ })
@@ -99,7 +99,7 @@ test('a retailer adds stock and a customer, sells, gets paid and refunds', async
   await expect(page.getByText('cancelled the order: Refunded')).toBeVisible();
 
   await openPage(page, 'Overview');
-  await expect(figure('Money received')).toContainText('₦0');
+  await expect(figure('Revenue')).toContainText('₦0');
   await openPage(page, 'Products');
   await expect(page.getByRole('link', { name: /Ankara dress/ })).toContainText('7 in stock');
   await shot('products');

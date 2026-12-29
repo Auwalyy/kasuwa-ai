@@ -181,6 +181,7 @@ describe('paying an order', () => {
       businessName: 'Kano Textiles',
       orderNumber: 1,
       amount: TOTAL,
+      alreadyPaid: 0,
       currency: 'NGN',
       status: 'payable',
       provider,
@@ -207,7 +208,7 @@ describe('paying an order', () => {
       'payment_confirmed',
     ]);
     expect(await PaymentModel.find({ businessId: id }).lean()).toMatchObject([
-      { source: 'provider', provider, amount: TOTAL, test: true, status: 'succeeded' },
+      { source: 'provider', provider, amount: TOTAL, test: true, kind: 'payment' },
     ]);
     expect((await payments()).problems).toEqual([]);
     const listed = await owner.get(`${base}/payments`).expect(200);
@@ -460,12 +461,12 @@ describe('webhooks', () => {
 });
 
 describe('money that does not fit', () => {
-  it('leaves an underpaid order unpaid', async () => {
+  it('counts an underpaid amount, but never as paid in full', async () => {
     const { checkout, check, order, payments } = await setup();
     await checkout().expect(200);
     pay.pay({ amount: TOTAL - 1 });
-    expect((await check()).status).toBe('payable');
-    expect((await order()).paymentStatus).toBe('unpaid');
+    expect(await check()).toMatchObject({ status: 'payable', amount: 1, alreadyPaid: TOTAL - 1 });
+    expect((await order()).paymentStatus).toBe('partially_paid');
     expect((await payments()).problems).toMatchObject([
       { problem: 'underpaid', amount: TOTAL - 1, orderNumber: 1 },
     ]);

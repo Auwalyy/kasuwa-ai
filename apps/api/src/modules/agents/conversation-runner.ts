@@ -50,6 +50,11 @@ const followUpNotice = (note: string) =>
   '(Automatic notice, not from the customer: you agreed to write to them at this time. Your note: ' +
   `${JSON.stringify(note)}. Write that message now.)`;
 
+/** The owner wrote this one, in the settings of an automation. */
+const automationNotice = (note: string) =>
+  '(Automatic notice, not from the customer: the business asks you to write to them now. ' +
+  `Your task: ${JSON.stringify(note)}. Write only the message to the customer.)`;
+
 /** A promise of an agent whose time has come. */
 const findDue = (businessId: Types.ObjectId, conversationId: Types.ObjectId) =>
   FollowUpModel.findOne({ businessId, conversationId, status: 'due', byAgent: true })
@@ -288,7 +293,10 @@ async function loadContext({ agent, business, conversation }: Turn) {
   });
   return {
     system,
-    history: toHistory(messages, due && followUpNotice(due.note)),
+    history: toHistory(
+      messages,
+      due && (due.byAutomation ? automationNotice : followUpNotice)(due.note),
+    ),
     paymentLinks: actions.flatMap((a) => paymentLinkOf(a.output) ?? []),
   };
 }
@@ -352,6 +360,9 @@ async function finish(
           lastMessageText: reply.message.slice(0, 200),
           lastMessageFromCustomer: false,
           lastMessageAt: new Date(),
+          repliedAt: new Date(),
+          // After a handoff, the customer still waits for a person.
+          ...(answered && !handoff && { waitingSince: null }),
           ...(reply.language && { language: reply.language }),
         }),
         // Unread means that the team should look, which is not needed once the agent has answered.

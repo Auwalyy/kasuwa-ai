@@ -12,16 +12,21 @@ import {
   type ImportInput,
   type UpdateCustomerInput,
 } from '@kasuwa/validators';
+import type { ClientSession, Types } from 'mongoose';
 import { isDuplicateKeyError, withTransaction } from '../../database/connection.js';
 import type { Actor, BusinessContext, TenantContext } from '../../middleware/request-types.js';
 import { AppError, conflict, notFound } from '../../utils/errors.js';
 import { normalizePhone } from '../../utils/phone.js';
 import { contains, toPage } from '../../utils/query.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { AutomationRunModel } from '../automations/automation.model.js';
+import { startAutomations } from '../automations/start.js';
 import { AgentActionModel } from '../agents/agent.model.js';
 import { ConversationModel, MessageModel } from '../conversations/conversation.model.js';
 import { FollowUpModel } from '../follow-ups/follow-up.model.js';
+import { NotificationModel } from '../notifications/notification.model.js';
 import { OrderModel } from '../orders/order.model.js';
+import { TaskModel } from '../tasks/task.model.js';
 import type { UserDocument } from '../users/user.model.js';
 import { CustomerModel, CustomerNoteModel, type Customer } from './customer.model.js';
 
@@ -36,6 +41,7 @@ const toDto = (c: Customer): CustomerDto => ({
   language: c.language,
   leadStatus: c.leadStatus,
   tags: c.tags,
+  optedOut: c.optedOut,
   interest: c.interest
     ? {
         wants: c.interest.wants,
@@ -99,13 +105,45 @@ export async function getCustomer(
   return toDto(customer);
 }
 
+/** Starts the automations for new customers. */
+export const announceCustomer = (
+  session: ClientSession,
+  businessId: Types.ObjectId,
+  customerId: Types.ObjectId,
+) =>
+  startAutomations(session, 'customer_created', {
+    businessId,
+    customerId,
+    key: `customer:${customerId.toString()}`,
+  });
+
+/** Once per customer, however often their status changes back and forth. */
+const announceQualified = (
+  session: ClientSession,
+  businessId: Types.ObjectId,
+  customerId: Types.ObjectId,
+) =>
+  startAutomations(session, 'lead_qualified', {
+    businessId,
+    customerId,
+    key: `qualified:${customerId.toString()}`,
+  });
+
 export async function createCustomer(
   tenant: TenantContext,
   input: CreateCustomerInput,
+  { isImport = false } = {},
 ): Promise<CustomerDto> {
+  const { businessId } = tenant;
   const values = withNormalizedPhone(tenant, input);
   try {
-    return toDto(await CustomerModel.create({ ...values, businessId: tenant.businessId }));
+    return await withTransaction(async (session) => {
+      const [customer] = await CustomerModel.create([{ ...values, businessId }], { session });
+      if (!customer) throw new Error('Customer was not created');
+      // An old customer list must not set off hundreds of automations.
+      if (!isImport) await announceCustomer(session, businessId, customer._id);
+      return toDto(customer);
+    });
   } catch (err) {
     throw duplicate(err);
   }
@@ -118,13 +156,19 @@ export async function updateCustomer(
 ): Promise<CustomerDto> {
   const values = withNormalizedPhone(tenant, input);
   try {
-    const customer = await CustomerModel.findOneAndUpdate(
-      { businessId: tenant.businessId, _id: id },
-      values,
-      { returnDocument: 'after', runValidators: true },
-    ).lean();
-    if (!customer) throw notFound('Customer');
-    return toDto(customer);
+    const { businessId } = tenant;
+    await withTransaction(async (session) => {
+      const before = await CustomerModel.findOneAndUpdate({ businessId, _id: id }, values, {
+        session,
+        returnDocument: 'before',
+        runValidators: true,
+      }).lean();
+      if (!before) throw notFound('Customer');
+      if (values.leadStatus === 'qualified' && before.leadStatus !== 'qualified') {
+        await announceQualified(session, businessId, before._id);
+      }
+    });
+    return await getCustomer(tenant, id);
   } catch (err) {
     throw duplicate(err);
   }
@@ -142,20 +186,26 @@ export async function saveInterest(
   const { businessId } = tenant;
   const isSoon = interest.timing === 'now' || interest.timing === 'this_week';
   const filter = { businessId, _id: id };
-  const customer = await CustomerModel.findOneAndUpdate(
-    filter,
-    { interest: { ...interest, updatedAt: new Date() } },
-    { returnDocument: 'after', runValidators: true },
-  ).lean();
-  if (!customer) throw notFound('Customer');
-  // The old status is part of the filter, so a payment at the same moment is not overwritten.
-  await CustomerModel.updateOne(
-    {
-      ...filter,
-      leadStatus: { $in: isSoon ? ['new', 'contacted', 'lost'] : ['new', 'lost'] },
-    },
-    { leadStatus: isSoon ? 'qualified' : 'contacted' },
-  );
+  await withTransaction(async (session) => {
+    const customer = await CustomerModel.findOneAndUpdate(
+      filter,
+      { interest: { ...interest, updatedAt: new Date() } },
+      { session, returnDocument: 'after', runValidators: true },
+    ).lean();
+    if (!customer) throw notFound('Customer');
+    // The old status is part of the filter, so a payment at the same moment is not overwritten.
+    const changed = await CustomerModel.updateOne(
+      {
+        ...filter,
+        leadStatus: { $in: isSoon ? ['new', 'contacted', 'lost'] : ['new', 'lost'] },
+      },
+      { leadStatus: isSoon ? 'qualified' : 'contacted' },
+      { session },
+    );
+    if (isSoon && changed.modifiedCount > 0) {
+      await announceQualified(session, businessId, customer._id);
+    }
+  });
   return getCustomer(tenant, id);
 }
 
@@ -173,11 +223,18 @@ export async function deleteCustomer(
     await ConversationModel.deleteMany({ businessId, customerId: id }, { session });
     await AgentActionModel.deleteMany({ businessId, customerId: id }, { session });
     await FollowUpModel.deleteMany({ businessId, customerId: id }, { session });
+    await AutomationRunModel.deleteMany({ businessId, customerId: id }, { session });
+    await TaskModel.deleteMany({ businessId, customerId: id }, { session });
+    await NotificationModel.deleteMany({ businessId, customerId: id }, { session });
     await OrderModel.updateMany(
       { businessId, 'customer.id': customer._id },
       {
         customer: { id: null, name: 'Deleted customer', phone: null },
         deliveryAddress: null,
+        deliveryContactName: null,
+        deliveryContactPhone: null,
+        deliveryInstructions: null,
+        conversationId: null,
         note: null,
       },
       { session },
@@ -244,7 +301,7 @@ export async function importCustomers(
         const issue = parsed.error.issues[0];
         throw new AppError(400, 'VALIDATION_ERROR', `${issue?.path.join('.')}: ${issue?.message}`);
       }
-      await createCustomer(tenant, parsed.data);
+      await createCustomer(tenant, parsed.data, { isImport: true });
       result.created++;
     } catch (err) {
       if (!(err instanceof AppError)) throw err;

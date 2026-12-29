@@ -104,7 +104,7 @@ export default function ConversationPage() {
         {status === 'resolved' && <Badge tone="good">Resolved</Badge>}
         {can('orders:write') && (
           <Link
-            href={`${base}/orders/new?customer=${customer.id}`}
+            href={`${base}/orders/new?customer=${customer.id}&conversation=${conversationId}`}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
             New order

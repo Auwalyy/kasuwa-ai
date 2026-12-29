@@ -24,6 +24,10 @@ const conversationSchema = new Schema(
     lastMessageAt: { type: Date, required: true },
     /** When the customer last wrote, by the provider's clock. It limits when we may reply. */
     lastInboundAt: { type: Date, default: null },
+    /** Since when the customer waits for an answer. Automatic messages are not an answer. */
+    waitingSince: { type: Date, default: null },
+    /** When a person or an agent last answered. */
+    repliedAt: { type: Date, default: null },
     /** `paused` means that a person is handling it. Resolving the conversation ends the pause. */
     ai: { type: String, enum: ['active', 'paused'], default: 'active' },
     /** Why an agent asked for a person. Cleared when someone replies. */
@@ -46,6 +50,10 @@ conversationSchema.index({ businessId: 1, status: 1, lastMessageAt: -1, _id: -1 
 conversationSchema.index({ businessId: 1, customerId: 1 });
 conversationSchema.index({ businessId: 1, assigneeId: 1 });
 conversationSchema.index({ businessId: 1, handoffReason: 1 });
+// For automations about waiting.
+conversationSchema.index({ businessId: 1, status: 1, waitingSince: 1 });
+conversationSchema.index({ businessId: 1, status: 1, repliedAt: 1 });
+conversationSchema.index({ businessId: 1, status: 1, lastInboundAt: 1 });
 // For the sweep that looks for unanswered messages in all businesses.
 conversationSchema.index(
   { ai: 1, aiPendingAt: 1 },
@@ -93,6 +101,7 @@ const messageSchema = new Schema(
     text: { type: String, required: true },
     authorName: { type: String, default: null },
     byAgent: { type: Boolean, default: false },
+    byAutomation: { type: Boolean, default: false },
     /** The provider's message ID. It is how repeated deliveries are recognised. */
     externalId: { type: String, default: null },
     idempotencyKey: { type: String, default: null },

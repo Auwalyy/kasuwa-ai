@@ -198,7 +198,7 @@ export const addInternal = (
   );
 
 /** Returns the name of a member who may answer conversations, or refuses. */
-async function checkAssignee(
+export async function checkAssignee(
   session: ClientSession,
   businessId: Types.ObjectId,
   userId: string,
@@ -232,7 +232,7 @@ export async function updateConversation(
     ...input,
     ...(ai && { ai, aiRunId: null, aiLockedUntil: null, aiAttempts: 0 }),
     ...((ai === 'active' || status === 'resolved') && { handoffReason: null }),
-    ...(status === 'resolved' && { aiPendingAt: null }),
+    ...(status === 'resolved' && { aiPendingAt: null, waitingSince: null }),
   };
   const conversationId = await withTransaction(async (session) => {
     const before = await ConversationModel.findOneAndUpdate({ businessId, _id: id }, change, {
@@ -381,6 +381,8 @@ export async function sendReply(
           lastMessageText: text.slice(0, 200),
           lastMessageFromCustomer: false,
           lastMessageAt: new Date(),
+          waitingSince: null,
+          repliedAt: new Date(),
           // A person has taken over. This also cancels a reply that an agent is preparing.
           ai: 'paused',
           aiPendingAt: null,

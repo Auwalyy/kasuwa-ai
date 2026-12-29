@@ -16,6 +16,8 @@ import { SecretBox } from '../src/utils/secret-box.js';
 import { fakeEmbedder } from './fake-embedder.js';
 import { flutterwave } from '../src/modules/payments/flutterwave.js';
 import { paystack } from '../src/modules/payments/paystack.js';
+import type { AppContext } from '../src/context.js';
+import { sweepAutomations } from '../src/modules/automations/engine.js';
 import { FakeGraph } from './fake-graph.js';
 import { FakePay } from './fake-pay.js';
 
@@ -95,7 +97,7 @@ const whatsapp = {
 };
 
 const realtime = new SocketRealtime(env, logger);
-const server = createApp({
+const ctx = {
   env,
   channels: { ...createChannels(env), whatsapp: new WhatsAppAdapter(whatsapp, logger) },
   ai: { gemini: ai },
@@ -109,7 +111,9 @@ const server = createApp({
   logger,
   background: new BackgroundTasks(logger),
   mailer: { send: async ({ to, text }) => void outbox.set(to, text) },
-}).listen(env.PORT);
+} satisfies AppContext;
+const server = createApp(ctx).listen(env.PORT);
+setInterval(() => ctx.background.run('sweep automations', () => sweepAutomations(ctx)), 1_000);
 server.keepAliveTimeout = KEEP_ALIVE_MS;
 realtime.attach(server);
 

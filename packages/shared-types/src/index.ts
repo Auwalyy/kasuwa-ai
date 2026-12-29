@@ -7,3 +7,4 @@ export * from './inbox.js';
 export * from './permissions.js';
 export * from './payments.js';
 export * from './follow-ups.js';
+export * from './automations.js';

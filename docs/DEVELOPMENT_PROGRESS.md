@@ -1,6 +1,6 @@
 # Development progress
 
-Last updated: 28 December 2026. **Not ready for production.**
+Last updated: 29 December 2026. **Not ready for production.**
 
 | Phase                           | Status                                                     |
 | ------------------------------- | ---------------------------------------------------------- |
@@ -14,8 +14,24 @@ Last updated: 28 December 2026. **Not ready for production.**
 | 8. Knowledge and search         | Implemented and tested, also live with Gemini              |
 | 9. WhatsApp                     | Implemented, tested with imitated answers. No real number  |
 | 10. Sales and payments          | Implemented. Partly tested with the real Paystack          |
-| 11 to 15                        | Not implemented                                            |
-| 16. Production readiness        | Not implemented, apart from the notes in `docs/`           |
+| 11. Automations                 | Implemented and tested. WhatsApp with imitated answers     |
+| 12. Commerce integrity          | Implemented and tested. Deliveries are recorded by hand    |
+| 13. Revenue intelligence        | Not implemented, apart from the 30-day figures             |
+| 14. Additional channels         | Not implemented. Waits for stable WhatsApp orders          |
+| 15. Billing and subscriptions   | Not implemented                                            |
+| 16. Platform administration     | Not implemented                                            |
+| 17. Production hardening        | Not implemented, apart from the notes in `docs/`           |
+
+The phases from 12 on follow the market-validated plan of 29 December 2026.
+
+## What the Lagos-first plan changes
+
+- **Position:** an AI commerce operations platform, from customer conversation to completed order. First customers are
+  fashion sellers in Lagos. See [product validation](product-validation.md).
+- **Order of work:** correct orders, payments, stock and deliveries come before more channels. Instagram and website chat
+  moved from phase 12 to phase 14.
+- **Validation:** 20 interviews, 10 watched orders and 5 pilots. None has happened yet.
+- **Not in the code:** no rule, price or route depends on Lagos. The currency and time zone belong to each business.
 
 ## Done
 
@@ -43,13 +59,19 @@ Last updated: 28 December 2026. **Not ready for production.**
   reminders for the team.
 - **Online payments:** Paystack and Flutterwave accounts, payment links and page, confirmation by the provider only,
   signed webhooks, regular checks, payment history, and a list of money that needs a decision.
+- **Automations:** six ready ideas and an editor with triggers, waiting times, conditions and actions, history with
+  retry, tasks, notifications, and STOP and START for customers.
+- **Order integrity:** deposits and part refunds, balance, duplicate bank references, packing, dispatch, courier and tracking
+  by hand, failed deliveries, returns with or without restocking, the conversation behind an order, work lists on the
+  overview, and a check of stock against its history.
 - **Web:** home and pricing pages, account pages, onboarding, overview, team and settings.
 
-## Evidence, 28 December 2026
+## Evidence, 29 December 2026
 
-- API: 264 of 264 tests pass against a real MongoDB replica set.
+- API: 311 of 311 tests pass against a real MongoDB replica set.
 - Web: 14 of 14 unit tests pass (amounts, CSV, redirects).
-- Browser: 28 of 28 tests pass on desktop and mobile Chromium, against production builds.
+- Browser: all 32 tests pass on desktop and mobile Chromium, against production builds. In the full run, 28 passed and
+  four failed because they expected older wording. They passed after the tests were updated.
 - Protections were removed from temporary copies of the API: six for accounts and tenancy, seven for
   orders, stock and money, nine for the inbox. Tests failed for the affected areas.
 - For AI agents, 22 protections were removed one at a time. Tests caught 16 at first. Tests were added for five more.
@@ -81,6 +103,8 @@ Last updated: 28 December 2026. **Not ready for production.**
 
 - For payments, sales tools and follow-ups, 40 protections were removed one at a time. Tests caught 32 at first and all
   40 after tests were added.
+- For automations and order integrity, 54 protections were removed one at a time. Tests caught 51 at first and all 54
+  after tests were improved.
 - Live evaluation with the new sales tools, 23 cases, 3.5 Flash-Lite: 21 passed. In one miss the model used the normal
   product search instead of recommendations and gave a correct answer. In the other it refused an attempt to change its
   rules but did not report the language. Payment links were copied exactly in both cases, and a claimed payment was
@@ -91,6 +115,7 @@ Last updated: 28 December 2026. **Not ready for production.**
 - **Paystack webhooks and live mode, and Flutterwave altogether.** Keys, payment pages and the status of payments were
   checked with the real Paystack in test mode. Flutterwave's current pages describe
   a newer API version, and the one used here (version 3) was taken from its documentation, SDK and plugin.
+- The changed order tools with a real model. The live evaluation was not repeated after phase 12.
 - The new sales tools with models other than Gemini 3.5 Flash-Lite.
 - **WhatsApp with Meta itself.** There are no credentials. Requests and answers follow Meta's documentation, and some
   details, such as the listing of templates and the registration of numbers, may differ in practice.
@@ -109,8 +134,6 @@ Last updated: 28 December 2026. **Not ready for production.**
 ## Remaining in phase 5
 
 - Product images need file storage.
-- Only full payments and refunds can be recorded, and refunded goods that were already shipped must be
-  added back to stock by hand.
 - Sales agents can give any discount up to the value of the products. Decide whether to limit this.
 
 ## Remaining in phase 6
@@ -137,8 +160,19 @@ Last updated: 28 December 2026. **Not ready for production.**
 
 ## Remaining in phase 10
 
-- Automatic refunds, instalments, and delivery fees that are added later.
+- Automatic refunds.
 - Flutterwave's refunds and disputes are not noticed. See `docs/payments.md`.
+
+## Remaining in phase 11
+
+- Automations cannot write to groups of customers. That needs a record of marketing consent.
+
+## Remaining in phase 12
+
+- No delivery company is connected.
+- A deposit cannot be kept when an order is cancelled. It has to be refunded first.
+- Two people who enter the same bank reference for two orders at the same moment are not stopped.
+- Payment links always ask for the whole balance.
 
 ## Credentials needed later
 
@@ -147,11 +181,12 @@ Last updated: 28 December 2026. **Not ready for production.**
 | Email                  | now    | `SMTP_URL`, and a verified sending domain    |
 | AI                     | launch | A Gemini key from a project with billing     |
 | File storage           | later  | A storage bucket, for product images         |
-| WhatsApp and Instagram | 9, 12  | Meta app, business verification, permissions |
+| WhatsApp and Instagram | 9, 14  | Meta app, business verification, permissions |
 | Payments               | now    | Paystack and Flutterwave test keys           |
 
 Meta business verification depends on Meta's review, so it is worth starting early.
 
 ## Next step
 
-Phase 11: automations with triggers, conditions, actions and a scheduler. It needs no new credentials.
+Phase 13: figures for revenue, sources, agents, payments and deliveries, each with a written definition and only from stored
+records. The interviews can start at the same time and need no code.

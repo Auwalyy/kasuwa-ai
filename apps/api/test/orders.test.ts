@@ -122,7 +122,7 @@ describe('order lifecycle', () => {
     const attempts = await Promise.all([pay(owner, path), pay(owner, path)]);
     expect(attempts.map((r) => r.status).sort()).toEqual([200, 409]);
     expect(await PaymentModel.find({ businessId: id }).lean()).toMatchObject([
-      { source: 'manual', amount: order.total, status: 'succeeded' },
+      { source: 'manual', amount: order.total, kind: 'payment' },
     ]);
     const stored = await CustomerModel.findOne({ businessId: id, _id: customer.id }).lean();
     expect(stored?.leadStatus).toBe('customer');

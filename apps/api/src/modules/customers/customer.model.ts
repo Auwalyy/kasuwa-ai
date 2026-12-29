@@ -21,6 +21,8 @@ const customerSchema = new Schema(
     language: { type: String, enum: Object.keys(LANGUAGES), default: 'en' },
     leadStatus: { type: String, enum: LEAD_STATUSES, default: 'new' },
     tags: { type: [String], default: [] },
+    /** Does not want automatic messages. */
+    optedOut: { type: Boolean, default: false },
     /** What an agent learned about what the customer wants to buy. */
     interest: {
       type: new Schema(

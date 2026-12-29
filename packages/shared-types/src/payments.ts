@@ -28,6 +28,7 @@ export interface PaymentAccountDto {
  */
 export const PAYMENT_PROBLEMS = [
   'underpaid',
+  'overpaid',
   'already_paid',
   'order_cancelled',
   'reversed',
@@ -45,7 +46,8 @@ export interface PaymentDto {
   reference: string | null;
   amount: number;
   currency: string;
-  status: 'succeeded' | 'refunded';
+  /** Refunds are entries of their own, with a positive amount. */
+  kind: 'payment' | 'refund';
   test: boolean;
   createdAt: string;
 }
@@ -75,9 +77,12 @@ export interface OrderPaymentsDto {
 export interface PayPageDto {
   businessName: string;
   orderNumber: number;
+  /** What is still to be paid, or the total of a paid order. */
   amount: number;
+  /** Received before. */
+  alreadyPaid: number;
   currency: string;
-  /** `closed`: cancelled or refunded. `unavailable`: the business cannot take payments now. */
+  /** `closed`: cancelled, returned or refunded. `unavailable`: the business cannot take payments now. */
   status: 'payable' | 'paid' | 'closed' | 'unavailable';
   provider: PaymentProviderName;
   test: boolean;

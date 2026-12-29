@@ -90,7 +90,7 @@ test('an order is paid online, and only the provider can confirm it', async ({
   await openPage(page, 'Overview');
   // Test payments are not income.
   await expect(
-    page.locator('dl > div').filter({ has: page.getByText('Money received', { exact: true }) }),
+    page.locator('dl > div').filter({ has: page.getByText('Revenue', { exact: true }) }),
   ).toContainText('₦0');
   await openPage(page, 'Orders');
   await page.getByRole('link', { name: 'Payments' }).click();

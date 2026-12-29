@@ -1,8 +1,11 @@
 # KASUWA AI
 
-The AI revenue operating system for African businesses. **In development:** accounts, teams, customers, products, orders,
-the shared inbox, AI agents and the knowledge base work. WhatsApp and online payments are built but not fully
-tested with real accounts. Other channels, automations, analytics and billing are not built yet. See
+From customer conversation to completed order. KASUWA AI helps social-commerce businesses turn customer conversations into
+organised, verified and fulfilled orders. First customers: fashion sellers in Lagos.
+
+**In development, not ready for real customers.** Accounts, teams, customers, products, stock, orders, delivery, returns,
+the shared inbox, AI agents, the knowledge base and automations work. WhatsApp and online payments are built but not fully
+tested with real accounts. Analytics, other channels and billing are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 
 ## Run it locally
@@ -46,3 +49,6 @@ the keys in `.env` and costs a few US cents per model.
 - `docs`: [architecture](docs/architecture.md), [security](docs/security.md),
   [deployment](docs/deployment.md), [WhatsApp](docs/whatsapp.md),
   [online payments](docs/payments.md)
+- Market: [validation](docs/product-validation.md), [research](docs/market-research.md),
+  [competitors](docs/competitor-analysis.md), [interview guide](docs/customer-interview-guide.md),
+  [pilot](docs/pilot-programme.md)

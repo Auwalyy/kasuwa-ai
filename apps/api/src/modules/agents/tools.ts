@@ -1,5 +1,7 @@
 import {
   BUYING_TIMES,
+  FULFILMENT_STATUSES,
+  PAYMENT_STATUSES,
   type AgentToolName,
   type KnowledgePassageDto,
   type Permission,
@@ -24,7 +26,6 @@ import { fromLocalTime } from './hours.js';
 
 const MAX_RESULTS = 8;
 const MAX_UNPAID_ORDERS = 3;
-const LOW_STOCK = 5;
 const MAX_RECOMMENDATIONS = 4;
 const MAX_FOLLOW_UP_AHEAD = 30 * 86_400_000;
 /** Nobody wants a business message at night. */
@@ -104,7 +105,10 @@ const orderOutput = z.object({
   total: z.string(),
   status: z.string(),
   paymentStatus: z.string(),
+  stillToPay: z.string(),
   deliveryStatus: z.string(),
+  courier: z.string().nullable(),
+  trackingReference: z.string().nullable(),
   createdAt: z.string(),
 });
 type Order = Awaited<ReturnType<typeof orders.listOrders>>['items'][number];
@@ -114,7 +118,10 @@ const toOrder = (o: Order) => ({
   total: money(o.total, o.currency),
   status: o.status,
   paymentStatus: o.paymentStatus,
+  stillToPay: money(o.balance, o.currency),
   deliveryStatus: o.fulfilmentStatus,
+  courier: o.courier,
+  trackingReference: o.trackingReference,
   createdAt: o.createdAt.slice(0, 10),
 });
 
@@ -374,7 +381,9 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
           customerId,
           items,
           deliveryAddress,
+          conversationId: ctx.conversationId?.toString(),
         }),
+        'agent',
       );
       return {
         ...toOrder(order),
@@ -404,7 +413,7 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
   generatePaymentLink: tool({
     description:
       'Get the link where this customer can pay an unpaid order online. Copy the link exactly. ' +
-      'The amount is the total of the order, without anything that was agreed later.',
+      'The amount is what is still to be paid.',
     permission: 'orders:write',
     input: z.object({ orderNumber: z.number().int().positive() }),
     output: z.object({ orderNumber: z.number(), total: z.string(), url: z.string() }),
@@ -497,8 +506,8 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
     description: 'List the latest orders. Filter by payment or delivery status, or use null.',
     permission: 'orders:read',
     input: z.object({
-      paymentStatus: z.enum(['unpaid', 'paid', 'refunded']).nullable(),
-      deliveryStatus: z.enum(['unfulfilled', 'shipped', 'delivered']).nullable(),
+      paymentStatus: z.enum(PAYMENT_STATUSES).nullable(),
+      deliveryStatus: z.enum(FULFILMENT_STATUSES).nullable(),
     }),
     output: z.object({ orders: z.array(orderOutput.extend({ customer: z.string() })) }),
     async run({ tenant }, { paymentStatus, deliveryStatus }) {
@@ -512,13 +521,13 @@ export const TOOLS: Record<AgentToolName, Tool<unknown, unknown>> = {
     },
   }),
   listLowStock: tool({
-    description: `List variants with ${LOW_STOCK} or fewer pieces left, lowest first.`,
+    description: `List variants with ${products.LOW_STOCK} or fewer pieces left, lowest first.`,
     permission: 'products:read',
     input: z.object({}),
     output: z.object({ variants: z.array(z.object({ name: z.string(), quantity: z.number() })) }),
     async run({ tenant }) {
       const { businessId } = tenant;
-      const low = await VariantModel.find({ businessId, quantity: { $lte: LOW_STOCK } })
+      const low = await VariantModel.find({ businessId, quantity: { $lte: products.LOW_STOCK } })
         .sort({ quantity: 1, _id: 1 })
         .limit(50)
         .lean();

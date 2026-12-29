@@ -66,6 +66,11 @@ function Details({ page, path, waiting }: { page: PayPageDto; path: string; wait
         <p className="mt-2 text-3xl font-bold tabular-nums">
           {formatMoney(page.amount, page.currency)}
         </p>
+        {page.alreadyPaid > 0 && (
+          <p className="text-muted mt-1 text-sm">
+            Still to be paid. {formatMoney(page.alreadyPaid, page.currency)} was received before.
+          </p>
+        )}
       </div>
       {page.test && <Notice>Test mode: no money is moved.</Notice>}
       {page.status === 'paid' && <Notice>Your payment is confirmed. Thank you!</Notice>}

@@ -19,6 +19,7 @@ import { toPage } from '../../utils/query.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { BusinessModel } from '../businesses/business.model.js';
 import { CustomerModel } from '../customers/customer.model.js';
+import { balanceOf } from '../orders/balance.js';
 import { OrderModel, PaymentModel } from '../orders/order.model.js';
 import { recordEvent } from '../orders/order.service.js';
 import type { UserDocument } from '../users/user.model.js';
@@ -77,7 +78,8 @@ export async function createLink(
       { session },
     ).lean();
     if (!order) throw notFound('Order');
-    if (order.status !== 'open' || order.paymentStatus !== 'unpaid' || order.total === 0) {
+    const balance = balanceOf(order);
+    if (balance === 0) {
       throw new AppError(409, 'INVALID_STATE', 'Only open, unpaid orders can be paid');
     }
     const before = await PaymentLinkModel.findOne({ businessId, orderId }, null, {
@@ -106,8 +108,8 @@ export async function createLink(
       )[0];
     if (!link) throw new Error('Payment link was not created');
     if (!before) await recordEvent(session, businessId, order._id, 'payment_link', actor);
-    const { number, total, currency } = order;
-    return { url: urlOf(ctx, link), orderNumber: number, amount: total, currency };
+    const { number, currency } = order;
+    return { url: urlOf(ctx, link), orderNumber: number, amount: balance, currency };
   });
 }
 
@@ -135,7 +137,9 @@ async function toProblems(
             provider: a.provider,
             problem: a.problem,
             reference: a.reference,
-            amount: a.receivedAmount ?? 0,
+            // What has to be returned, or what arrived.
+            amount:
+              a.problem === 'overpaid' ? a.amount - a.creditedAmount : (a.receivedAmount ?? 0),
             currency: a.receivedCurrency ?? a.currency,
             test: a.mode === 'test',
             createdAt: (a.problemAt ?? a.createdAt).toISOString(),
@@ -201,7 +205,7 @@ export async function listPayments(
     reference: p.reference ?? null,
     amount: p.amount,
     currency: p.currency,
-    status: p.status,
+    kind: p.kind,
     test: p.test,
     createdAt: p.createdAt.toISOString(),
   }));
@@ -268,19 +272,15 @@ export async function getPayPage(ctx: AppContext, token: string): Promise<PayPag
   const { businessId, provider } = link;
   const opened = await openAccount(ctx, businessId, provider);
   const isUsable = opened !== null && !opened.account.error;
+  const balance = balanceOf(order);
+  const isPaid = order.status === 'open' && order.paymentStatus === 'paid';
   return {
     businessName: business.name,
     orderNumber: order.number,
-    amount: order.total,
+    amount: isPaid ? order.total : balance,
+    alreadyPaid: isPaid || balance === 0 ? 0 : order.paidAmount,
     currency: order.currency,
-    status:
-      order.status === 'cancelled' || order.paymentStatus === 'refunded'
-        ? 'closed'
-        : order.paymentStatus === 'paid'
-          ? 'paid'
-          : isUsable
-            ? 'payable'
-            : 'unavailable',
+    status: isPaid ? 'paid' : balance === 0 ? 'closed' : isUsable ? 'payable' : 'unavailable',
     provider,
     test: order.paymentStatus === 'paid' ? order.testPayment : opened?.account.mode === 'test',
     needsEmail: !(await emailOf(businessId, order.customer.id)),
@@ -311,6 +311,8 @@ export async function startCheckout(
   const opened = await openAccount(ctx, businessId, provider);
   if (!opened) throw unavailable();
   const { account, secretKey, api } = opened;
+  const balance = balanceOf(order);
+  if (balance === 0) throw new AppError(409, 'INVALID_STATE', 'This order cannot be paid any more');
 
   const recent = await PaymentAttemptModel.findOne({
     businessId,
@@ -318,6 +320,8 @@ export async function startCheckout(
     provider,
     mode: account.mode,
     status: 'open',
+    // The delivery fee may have changed, or a part may have been paid.
+    amount: balance,
     url: { $ne: null },
     createdAt: { $gt: new Date(Math.max(Date.now() - REUSE, account.updatedAt.getTime())) },
   })
@@ -340,14 +344,14 @@ export async function startCheckout(
     provider,
     mode: account.mode,
     reference,
-    amount: order.total,
+    amount: balance,
     currency: order.currency,
     nextCheckAt: firstCheck(),
   });
   try {
     const url = await api.createCheckout(secretKey, {
       reference,
-      amount: order.total,
+      amount: balance,
       currency: order.currency,
       email,
       businessName: business.name,

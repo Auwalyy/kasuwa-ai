@@ -5,7 +5,7 @@ import './globals.css';
 
 export const metadata: Metadata = {
   title: { default: 'KASUWA AI', template: '%s · KASUWA AI' },
-  description: 'The AI Revenue Operating System for African Businesses.',
+  description: 'From customer conversation to completed order.',
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
