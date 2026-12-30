@@ -146,8 +146,10 @@ export default function CustomerPage() {
             customer={customer}
             submitLabel="Save customer"
             onSubmit={async (values) => {
-              client.setQueryData(key, await api<CustomerDto>('PATCH', path, values));
+              const updated = await api<CustomerDto>('PATCH', path, values);
+              client.setQueryData(key, updated);
               await client.invalidateQueries({ queryKey: ['customers', business.id] });
+              return updated;
             }}
           />
         ) : (

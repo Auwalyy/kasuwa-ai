@@ -76,3 +76,25 @@ test('two colleagues answer a customer together, live', async ({ page, browser }
   await context.close();
   expect(problems).toEqual([]);
 });
+
+test('saving a customer does not undo what they decided meanwhile', async ({ page }) => {
+  await register(page, 'Amina Bello', uniqueEmail('customer'));
+  await page.getByLabel('Business name').fill('Surulere Shoes');
+  await page.getByRole('button', { name: 'Create workspace' }).click();
+  await expect(page).toHaveURL(/\/overview$/);
+  await customerWrites(page, 'Hello');
+  await openPage(page, 'Customers');
+  await page.getByRole('link', { name: /Zainab Musa/ }).click();
+  await page.getByLabel('Location (optional)').fill('Surulere');
+
+  // The form is still open and has never heard of this.
+  await customerWrites(page, 'STOP');
+  await page.getByLabel('Phone (optional)').fill('0803 123 4567');
+  await page.getByRole('button', { name: 'Save customer' }).click();
+  await expect(page.getByText('Customer saved.')).toBeVisible();
+  await expect(page.getByLabel('Does not want automatic messages')).toBeChecked();
+  await expect(page.getByLabel('Phone (optional)')).toHaveValue('+2348031234567');
+  await page.reload();
+  await expect(page.getByLabel('Location (optional)')).toHaveValue('Surulere');
+  await expect(page.getByLabel('Does not want automatic messages')).toBeChecked();
+});

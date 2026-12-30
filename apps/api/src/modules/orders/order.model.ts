@@ -83,6 +83,7 @@ orderSchema.plugin(tenantScoped);
 orderSchema.index({ businessId: 1, number: 1 }, { unique: true });
 orderSchema.index({ businessId: 1, idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ businessId: 1, _id: -1 });
+orderSchema.index({ businessId: 1, createdAt: 1 });
 orderSchema.index({ businessId: 1, 'customer.id': 1, _id: -1 });
 orderSchema.index({ businessId: 1, paymentStatus: 1, paidAt: -1 });
 orderSchema.index({ businessId: 1, status: 1, fulfilmentStatus: 1, paymentStatus: 1 });
@@ -122,6 +123,8 @@ const orderEventSchema = new Schema(
 );
 orderEventSchema.plugin(tenantScoped);
 orderEventSchema.index({ businessId: 1, orderId: 1, _id: 1 });
+// For reports.
+orderEventSchema.index({ businessId: 1, createdAt: 1, type: 1 });
 orderEventSchema.index(
   { businessId: 1, requestKey: 1 },
   { unique: true, partialFilterExpression: { requestKey: { $type: 'string' } } },
@@ -158,6 +161,7 @@ paymentSchema.index(
 );
 paymentSchema.index({ businessId: 1, reference: 1 });
 paymentSchema.index({ businessId: 1, _id: -1 });
+paymentSchema.index({ businessId: 1, createdAt: 1 });
 
 export type Order = InferSchemaType<typeof orderSchema> & { _id: Types.ObjectId };
 export type PaymentEntry = InferSchemaType<typeof paymentSchema>;

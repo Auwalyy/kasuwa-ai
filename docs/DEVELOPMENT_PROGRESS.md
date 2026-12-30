@@ -1,6 +1,6 @@
 # Development progress
 
-Last updated: 29 December 2026. **Not ready for production.**
+Last updated: 30 December 2026. **Not ready for production.**
 
 | Phase                           | Status                                                     |
 | ------------------------------- | ---------------------------------------------------------- |
@@ -16,7 +16,7 @@ Last updated: 29 December 2026. **Not ready for production.**
 | 10. Sales and payments          | Implemented. Partly tested with the real Paystack          |
 | 11. Automations                 | Implemented and tested. WhatsApp with imitated answers     |
 | 12. Commerce integrity          | Implemented and tested. Deliveries are recorded by hand    |
-| 13. Revenue intelligence        | Not implemented, apart from the 30-day figures             |
+| 13. Revenue intelligence        | Implemented and tested                                     |
 | 14. Additional channels         | Not implemented. Waits for stable WhatsApp orders          |
 | 15. Billing and subscriptions   | Not implemented                                            |
 | 16. Platform administration     | Not implemented                                            |
@@ -64,14 +64,19 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 - **Order integrity:** deposits and part refunds, balance, duplicate bank references, packing, dispatch, courier and tracking
   by hand, failed deliveries, returns with or without restocking, the conversation behind an order, work lists on the
   overview, and a check of stock against its history.
+- **Analytics:** revenue per day, the way from conversation to payment, channels, best sellers, delivery, money received,
+  follow-ups, agents and stock differences, each with a [definition](analytics.md).
 - **Web:** home and pricing pages, account pages, onboarding, overview, team and settings.
 
-## Evidence, 29 December 2026
+## Evidence, 30 December 2026
 
-- API: 311 of 311 tests pass against a real MongoDB replica set.
-- Web: 14 of 14 unit tests pass (amounts, CSV, redirects).
-- Browser: all 32 tests pass on desktop and mobile Chromium, against production builds. In the full run, 28 passed and
-  four failed because they expected older wording. They passed after the tests were updated.
+- API: 324 of 324 tests pass against a real MongoDB replica set.
+- Web: 16 of 16 unit tests pass (amounts, CSV, redirects).
+- Browser: all 36 tests pass on desktop and mobile Chromium, against production builds. The last run was split in two.
+  Earlier full runs had failures: the suite exceeded the sign-up limits, one test clicked too early, and the laptop was
+  slow on battery.
+- These runs also showed that saving an open customer page could undo a payment status or a STOP that had arrived
+  meanwhile. This is fixed and tested.
 - Protections were removed from temporary copies of the API: six for accounts and tenancy, seven for
   orders, stock and money, nine for the inbox. Tests failed for the affected areas.
 - For AI agents, 22 protections were removed one at a time. Tests caught 16 at first. Tests were added for five more.
@@ -105,6 +110,8 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
   40 after tests were added.
 - For automations and order integrity, 54 protections were removed one at a time. Tests caught 51 at first and all 54
   after tests were improved.
+- For analytics, 26 rules were removed or changed one at a time. Tests caught 21 at first and all 26 after tests were
+  improved and one check was corrected.
 - Live evaluation with the new sales tools, 23 cases, 3.5 Flash-Lite: 21 passed. In one miss the model used the normal
   product search instead of recommendations and gave a correct answer. In the other it refused an attempt to change its
   rules but did not report the language. Payment links were copied exactly in both cases, and a claimed payment was
@@ -174,6 +181,11 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 - Two people who enter the same bank reference for two orders at the same moment are not stopped.
 - Payment links always ask for the whole balance.
 
+## Remaining in phase 13
+
+- No export of reports, and no own choice of dates.
+- Not measured with large amounts of data.
+
 ## Credentials needed later
 
 | For                    | Phase  | Needed                                       |
@@ -188,5 +200,5 @@ Meta business verification depends on Meta's review, so it is worth starting ear
 
 ## Next step
 
-Phase 13: figures for revenue, sources, agents, payments and deliveries, each with a written definition and only from stored
-records. The interviews can start at the same time and need no code.
+Test the way from WhatsApp to a completed order with a real number and real payments, because phase 14 (more channels)
+waits for that. Phase 15 (billing) can be prepared meanwhile, but prices should follow the interviews.

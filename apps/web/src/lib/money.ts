@@ -16,6 +16,24 @@ export const formatMoney = (amount: number, currency: string) =>
     minimumFractionDigits: amount % 100 === 0 ? 0 : 2,
   }).format(amount / 100);
 
+/** For the axis of a chart: ₦1.5M. */
+export const formatShortMoney = (amount: number, currency: string) =>
+  new Intl.NumberFormat('en-NG', {
+    style: 'currency',
+    currency,
+    currencyDisplay: 'narrowSymbol',
+    notation: 'compact',
+    maximumFractionDigits: 1,
+    minimumFractionDigits: 0,
+  }).format(amount / 100);
+
+/** The end of an axis: the next 1, 2, 2.5 or 5 followed by zeros. */
+export function niceMaximum(value: number): number {
+  if (value <= 0) return 0;
+  const unit = 10 ** Math.floor(Math.log10(value));
+  return ([1, 2, 2.5, 5].find((step) => step * unit >= value) ?? 10) * unit;
+}
+
 /** AI costs come in millionths of a US dollar, and one answer often costs less than a cent. */
 export const formatCost = (micros: number) =>
   new Intl.NumberFormat('en-US', {

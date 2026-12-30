@@ -40,7 +40,7 @@ const NAVIGATION: { label: string; icon: LucideIcon; path?: string }[] = [
   { label: 'Products', icon: Package, path: 'products' },
   { label: 'Orders', icon: ShoppingBag, path: 'orders' },
   { label: 'Automations', icon: Workflow, path: 'automations' },
-  { label: 'Analytics', icon: BarChart3 },
+  { label: 'Analytics', icon: BarChart3, path: 'analytics' },
   { label: 'Integrations', icon: Plug, path: 'integrations' },
   { label: 'Team', icon: UsersRound, path: 'team' },
   { label: 'Billing', icon: CreditCard },

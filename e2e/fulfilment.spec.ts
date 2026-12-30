@@ -33,7 +33,10 @@ test('an order goes from the conversation through a deposit and delivery to a re
 
   await customerWrites(page, 'Two dresses please');
   await openPage(page, 'Inbox');
-  await page.getByRole('link', { name: /Zainab Musa/ }).click();
+  await page
+    .getByRole('list', { name: 'Conversations' })
+    .getByRole('link', { name: /Zainab Musa/ })
+    .click();
   await page.getByRole('link', { name: 'New order' }).click();
   await page.getByRole('button', { name: /^Ankara dress/ }).click();
   await page.getByLabel(/^Quantity/).fill('2');

@@ -129,6 +129,18 @@ describe('login', () => {
     await post('/login', { email: { $ne: null }, password: { $ne: null } }).expect(400);
   });
 
+  it('limits how many emails one address on the internet can cause', async () => {
+    const ask = (n: number) => post('/forgot-password', { email: `person${n}@example.com` });
+    for (let n = 0; n < 30; n++) await ask(n).expect(202);
+    await ask(30).expect(429);
+  });
+
+  it('limits how many links one address on the internet can try', async () => {
+    const attempt = () => post('/reset-password', { token: 'a'.repeat(43), password: PASSWORD });
+    for (let n = 0; n < 30; n++) await attempt().expect(400);
+    await attempt().expect(429);
+  });
+
   it('limits repeated failures without counting successes', async () => {
     await signUp(email);
     for (let i = 0; i < 12; i++) await post('/login', { email, password: PASSWORD }).expect(200);

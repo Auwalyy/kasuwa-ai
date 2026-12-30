@@ -77,7 +77,10 @@ test('an automation thanks a customer for paying, and another gives the team a t
   await expect(page.getByText('recorded payment')).toBeVisible();
 
   await openPage(page, 'Inbox');
-  await page.getByRole('link', { name: /Zainab Musa/ }).click();
+  await page
+    .getByRole('list', { name: 'Conversations' })
+    .getByRole('link', { name: /Zainab Musa/ })
+    .click();
   await expect(page.getByText('Thanks for order #1').last()).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(/\(automation\)/)).toBeVisible();
   await shot('inbox');

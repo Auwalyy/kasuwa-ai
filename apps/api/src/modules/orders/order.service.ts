@@ -36,6 +36,7 @@ import { CustomerModel } from '../customers/customer.model.js';
 import { PaymentAttemptModel } from '../payments/payment.model.js';
 import { ProductModel, VariantModel } from '../products/product.model.js';
 import { recordMovement } from '../products/product.service.js';
+import { periodOf } from '../reports/period.js';
 import type { UserDocument } from '../users/user.model.js';
 import { balanceOf, isPayable } from './balance.js';
 import {
@@ -787,23 +788,30 @@ export async function getOperations({
   };
 }
 
+/** Orders that count as revenue, for the overview and for reports. */
+export const paidBetween = (businessId: Types.ObjectId, start: Date, end?: Date) => ({
+  businessId,
+  paymentStatus: 'paid' as const,
+  paidAt: { $gte: start, ...(end && { $lt: end }) },
+  testPayment: { $ne: true },
+});
+
 export async function getSalesSummary({
   businessId,
   currency,
 }: BusinessContext): Promise<SalesSummaryDto> {
-  const since = new Date(Date.now() - SUMMARY_DAYS * 86_400_000);
+  const { timezone } = await BusinessModel.findById(businessId).orFail().lean();
+  const { start: since } = periodOf(SUMMARY_DAYS, timezone);
   const [orders, paid, unpaidOrders, newCustomers, openConversations, unreadConversations] =
     await Promise.all([
-      OrderModel.countDocuments({ businessId, status: 'open', createdAt: { $gte: since } }),
+      OrderModel.countDocuments({
+        businessId,
+        status: 'open',
+        testPayment: { $ne: true },
+        createdAt: { $gte: since },
+      }),
       OrderModel.aggregate<{ revenue: number }>([
-        {
-          $match: {
-            businessId,
-            paymentStatus: 'paid',
-            paidAt: { $gte: since },
-            testPayment: { $ne: true },
-          },
-        },
+        { $match: paidBetween(businessId, since) },
         {
           $group: { _id: null, revenue: { $sum: { $subtract: ['$total', '$refundedAmount'] } } },
         },

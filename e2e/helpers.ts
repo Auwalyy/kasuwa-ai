@@ -44,10 +44,10 @@ export function watchForErrors(page: Page): string[] {
   return problems;
 }
 
-/** Plays the customer through the development simulator, from inside the signed-in page. */
-export async function customerWrites(page: Page, text: string) {
+/** Calls the API as the signed-in person, from inside the page. `path` follows the business. */
+export async function callApi<T>(page: Page, path: string, body: object): Promise<T> {
   const businessId = /dashboard\/([a-f\d]{24})/.exec(page.url())?.[1];
-  const status = await page.evaluate(
+  const { status, data } = await page.evaluate(
     async ({ path, body }) => {
       const session = (await (await fetch('/api/v1/auth/session')).json()) as {
         data: { csrfToken: string };
@@ -57,12 +57,15 @@ export async function customerWrites(page: Page, text: string) {
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': session.data.csrfToken },
         body: JSON.stringify(body),
       });
-      return response.status;
+      const answer = (await response.json()) as { data: unknown };
+      return { status: response.status, data: answer.data };
     },
-    {
-      path: `/api/v1/businesses/${businessId}/simulated-messages`,
-      body: { phone: '08031234567', name: 'Zainab Musa', text },
-    },
+    { path: `/api/v1/businesses/${businessId}/${path}`, body },
   );
-  expect(status).toBe(200);
+  expect([200, 201]).toContain(status);
+  return data as T;
 }
+
+/** Plays the customer through the development simulator. */
+export const customerWrites = (page: Page, text: string) =>
+  callApi(page, 'simulated-messages', { phone: '08031234567', name: 'Zainab Musa', text });

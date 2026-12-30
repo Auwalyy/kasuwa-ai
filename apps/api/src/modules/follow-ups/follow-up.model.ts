@@ -27,6 +27,7 @@ const followUpSchema = new Schema(
 followUpSchema.plugin(tenantScoped);
 followUpSchema.index({ businessId: 1, conversationId: 1, status: 1, dueAt: 1 });
 followUpSchema.index({ businessId: 1, customerId: 1 });
+followUpSchema.index({ businessId: 1, dueAt: 1 });
 // For the sweep over all businesses.
 followUpSchema.index({ dueAt: 1 }, { partialFilterExpression: { status: 'scheduled' } });
 

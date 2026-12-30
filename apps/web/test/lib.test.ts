@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCsv, toCsv } from '../src/lib/csv';
-import { moneyToText, parseMoney } from '../src/lib/money';
+import { formatShortMoney, moneyToText, niceMaximum, parseMoney } from '../src/lib/money';
 import { safeNextPath } from '../src/lib/utils';
 
 describe('money', () => {
@@ -44,4 +44,16 @@ it('follows only same-site redirects', () => {
   for (const bad of [null, '', '//evil.example', '/\\evil.example', 'https://evil.example']) {
     expect(safeNextPath(bad)).toBe('/dashboard');
   }
+});
+
+describe('the axis of a chart', () => {
+  it('ends at a round number that is not below the value', () => {
+    expect([0, 1, 1_100, 2_400, 3_000, 5_000, 7_500].map(niceMaximum)).toEqual([
+      0, 1, 2_000, 2_500, 5_000, 5_000, 10_000,
+    ]);
+  });
+  it('has short labels', () => {
+    expect(formatShortMoney(250_000_000, 'NGN')).toBe('₦2.5M');
+    expect(formatShortMoney(0, 'NGN')).toBe('₦0');
+  });
 });

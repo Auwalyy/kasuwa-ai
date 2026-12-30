@@ -121,6 +121,8 @@ const messageSchema = new Schema(
 messageSchema.plugin(tenantScoped);
 messageSchema.index({ businessId: 1, conversationId: 1, _id: -1 });
 messageSchema.index({ businessId: 1, customerId: 1 });
+// For reports.
+messageSchema.index({ businessId: 1, kind: 1, createdAt: 1 });
 messageSchema.index(
   { businessId: 1, channel: 1, externalId: 1 },
   { unique: true, partialFilterExpression: { externalId: { $type: 'string' } } },

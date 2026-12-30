@@ -13,34 +13,50 @@ import { LEAD_LABELS, toOptions } from '@/lib/labels';
 interface Props {
   customer?: CustomerDto;
   submitLabel: string;
-  onSubmit: (values: object) => Promise<unknown>;
+  /** Returns the customer as saved. */
+  onSubmit: (values: object) => Promise<CustomerDto | void>;
 }
 
+const toValues = (customer?: CustomerDto) => ({
+  name: customer?.name ?? '',
+  phone: customer?.phone ?? '',
+  email: customer?.email ?? '',
+  location: customer?.location ?? '',
+  language: (customer?.language ?? 'en') as LanguageCode,
+  leadStatus: (customer?.leadStatus ?? 'new') as LeadStatus,
+  optedOut: customer?.optedOut ?? false,
+  tags: customer?.tags.join(', ') ?? '',
+});
+
+/**
+ * Payments, agents and the customer change these details too, for example with STOP. The form follows
+ * such changes, and sends only what the person edited, so that saving never undoes them.
+ */
 export function CustomerForm({ customer, submitLabel, onSubmit }: Props) {
   const [saved, setSaved] = useState(false);
   const form = useForm({
-    defaultValues: {
-      name: customer?.name ?? '',
-      phone: customer?.phone ?? '',
-      email: customer?.email ?? '',
-      location: customer?.location ?? '',
-      language: (customer?.language ?? 'en') as LanguageCode,
-      leadStatus: (customer?.leadStatus ?? 'new') as LeadStatus,
-      optedOut: customer?.optedOut ?? false,
-      tags: customer?.tags.join(', ') ?? '',
-    },
+    defaultValues: toValues(customer),
+    ...(customer && { values: toValues(customer) }),
+    resetOptions: { keepDirtyValues: true },
   });
-  const { errors, isSubmitting } = form.formState;
-  const submit = form.handleSubmit(async ({ tags, ...values }) => {
+  const { errors, isSubmitting, dirtyFields } = form.formState;
+  const submit = form.handleSubmit(async (values) => {
     setSaved(false);
+    const all = {
+      ...values,
+      tags: values.tags
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean),
+    };
+    const edited = Object.entries(all).filter(([name]) => name in dirtyFields);
     try {
-      await onSubmit({
-        ...values,
-        tags: tags
-          .split(',')
-          .map((t) => t.trim())
-          .filter(Boolean),
-      });
+      if (!customer) await onSubmit(all);
+      else if (edited.length > 0) {
+        const updated = await onSubmit(Object.fromEntries(edited));
+        // Shows everything as it was saved, such as the phone number in its full form.
+        if (updated) form.reset(toValues(updated), { keepDirtyValues: false });
+      }
       setSaved(true);
     } catch (error) {
       showApiError(form, error);

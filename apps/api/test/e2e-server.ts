@@ -9,6 +9,7 @@ import { loadEnv } from '../src/config/env.js';
 import { createLogger } from '../src/config/logger.js';
 import { connectDatabase } from '../src/database/connection.js';
 import { BackgroundTasks } from '../src/services/background-tasks.js';
+import { RateLimitModel } from '../src/middleware/rate-limit.js';
 import { SocketRealtime } from '../src/services/realtime.js';
 import { GraphApi } from '../src/modules/whatsapp/graph-api.js';
 import { WhatsAppAdapter } from '../src/modules/whatsapp/whatsapp.js';
@@ -110,7 +111,13 @@ const ctx = {
   realtime,
   logger,
   background: new BackgroundTasks(logger),
-  mailer: { send: async ({ to, text }) => void outbox.set(to, text) },
+  mailer: {
+    send: async ({ to, text }) => {
+      outbox.set(to, text);
+      // All tests share one IP address, and together exceed its limits. `auth.test.ts` tests those.
+      await RateLimitModel.deleteMany({ _id: /^(email|token)-ip:/ });
+    },
+  },
 } satisfies AppContext;
 const server = createApp(ctx).listen(env.PORT);
 setInterval(() => ctx.background.run('sweep automations', () => sweepAutomations(ctx)), 1_000);

@@ -5,7 +5,7 @@ organised, verified and fulfilled orders. First customers: fashion sellers in La
 
 **In development, not ready for real customers.** Accounts, teams, customers, products, stock, orders, delivery, returns,
 the shared inbox, AI agents, the knowledge base and automations work. WhatsApp and online payments are built but not fully
-tested with real accounts. Analytics, other channels and billing are not built yet. See
+tested with real accounts. Analytics work too. Other channels and billing are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 
 ## Run it locally

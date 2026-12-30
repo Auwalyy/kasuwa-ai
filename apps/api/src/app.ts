@@ -26,6 +26,7 @@ import { followUpRoutes } from './modules/follow-ups/follow-up.routes.js';
 import { paymentRoutes } from './modules/payments/payment.routes.js';
 import { paymentWebhooks } from './modules/payments/webhook.routes.js';
 import { productRoutes } from './modules/products/product.routes.js';
+import { reportRoutes } from './modules/reports/report.routes.js';
 import { taskRoutes } from './modules/tasks/task.routes.js';
 import { whatsAppWebhooks } from './modules/whatsapp/webhook.routes.js';
 import { whatsAppRoutes } from './modules/whatsapp/whatsapp.routes.js';
@@ -95,6 +96,7 @@ export function createApp(ctx: AppContext): Express {
   followUpRoutes(api, ctx);
   automationRoutes(api);
   taskRoutes(api);
+  reportRoutes(api);
   notificationRoutes(api);
   const openApi = buildOpenApi(api.docs);
 

@@ -97,6 +97,12 @@ Deliveries are recorded by hand. To connect a delivery company later, let its ad
 of its own, as payment providers do with `creditOrder`. There is no such adapter, and no interface for one, until a real
 provider and its documentation have been examined.
 
+## Analytics
+
+`modules/reports` only reads. `paidBetween` in the order service defines revenue for the overview and the reports, and
+`periodOf` defines the days. Figures are calculated on request, which is enough for small businesses. If it becomes slow,
+store totals per day. The definitions are in [analytics](analytics.md).
+
 ## Automations
 
 - Events call `startAutomations` inside their own transaction, so a run exists exactly if the event happened. A unique key

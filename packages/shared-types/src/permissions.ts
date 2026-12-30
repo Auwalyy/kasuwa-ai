@@ -52,6 +52,8 @@ export const PERMISSIONS = [
   /** Create, change, activate, pause and delete automations. */
   'automations:write',
   'tasks:manage',
+  /** See the figures of the whole business, with AI costs. */
+  'reports:read',
   /** Connect channels and see their settings. */
   'integrations:manage',
   /** Decide which account receives the money of customers. For owners only. */
@@ -82,6 +84,7 @@ const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
     'automations:read',
     'automations:write',
     'tasks:manage',
+    'reports:read',
   ],
   sales_agent: [
     'business:read',
