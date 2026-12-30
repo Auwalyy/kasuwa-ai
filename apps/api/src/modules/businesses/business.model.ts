@@ -15,6 +15,9 @@ const businessSchema = new Schema(
     timezone: { type: String, required: true },
     onboardingCompletedAt: { type: Date, default: null },
     suspendedAt: { type: Date, default: null },
+    suspendedReason: { type: String, default: null },
+    /** Until then, the support of KASUWA AI may see technical details. Set by the business. */
+    supportAccessUntil: { type: Date, default: null },
     lastOrderNumber: { type: Number, default: 0 },
     /** Incremented by every membership change so that concurrent changes conflict and retry. */
     membershipVersion: { type: Number, default: 0 },

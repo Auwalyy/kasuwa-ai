@@ -10,7 +10,7 @@ Nothing has been deployed yet. These steps follow from the code and are untested
    secret manager.
 3. Build with `npm ci && npm run build:packages && npm run build:api`.
 4. Make a backup, then run `npm run db:indexes -w @kasuwa/api` before each release. It brings the data of earlier versions
-   up to date and creates the indexes. Neither happens automatically in production, and uniqueness rules depend on
+   up to date, creates the indexes and adds missing plans. It never changes a plan that exists. Neither happens automatically in production, and uniqueness rules depend on
    the indexes. Stop the old version first if a release changes orders or payments.
 5. Start with `npm run start -w @kasuwa/api`. Use `/health` for liveness and `/ready` for readiness.
 
@@ -25,6 +25,9 @@ For WhatsApp and online payments, set `ENCRYPTION_KEY` (32 random bytes in base6
 business has to connect WhatsApp and its payment accounts again. Meta, Paystack and Flutterwave reach the API through the web app, so `WEB_ORIGIN` must pass
 `/api/v1/webhooks/` on with its body unchanged. See [WhatsApp](whatsapp.md) and
 [online payments](payments.md).
+
+To charge for the service, follow [billing](billing.md). `BILLING_PAYSTACK_SECRET_KEY` is a secret. Give the first admin access
+as described in [administration](administration.md).
 
 Links to payment pages contain a secret token. Keep the paths under `/pay/` out of the access logs of the web host, or
 limit who can read them. The API's own log hides the token.

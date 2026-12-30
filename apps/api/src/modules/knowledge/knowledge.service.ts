@@ -8,6 +8,7 @@ import type { TenantContext } from '../../middleware/request-types.js';
 import { AppError, conflict, notFound } from '../../utils/errors.js';
 import { AgentModel } from '../agents/agent.model.js';
 import { recordAudit, type AuditAction } from '../audit/audit.service.js';
+import { requireRoom } from '../billing/access.js';
 import type { UserDocument } from '../users/user.model.js';
 import { clean, readFileText } from './extract.js';
 import { KnowledgeSourceModel, type KnowledgeSource } from './knowledge.model.js';
@@ -109,6 +110,7 @@ async function checkRoom(ctx: AppContext, { businessId }: TenantContext) {
   if ((await KnowledgeSourceModel.countDocuments({ businessId })) >= MAX_SOURCES) {
     throw new AppError(409, 'LIMIT_REACHED', `A business can have ${MAX_SOURCES} sources`);
   }
+  await requireRoom(businessId, 'documents');
 }
 
 export async function createText(

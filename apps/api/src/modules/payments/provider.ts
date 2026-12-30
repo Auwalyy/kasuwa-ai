@@ -22,7 +22,7 @@ export interface CheckoutRequest {
   currency: string;
   email: string;
   businessName: string;
-  orderNumber: number;
+  orderNumber?: number;
   /** Where the provider sends the customer afterwards. Arriving there proves nothing. */
   returnUrl: string;
 }

@@ -58,6 +58,8 @@ export const PERMISSIONS = [
   'integrations:manage',
   /** Decide which account receives the money of customers. For owners only. */
   'payments:connect',
+  /** See and choose the plan of the business, and pay for it. */
+  'billing:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 

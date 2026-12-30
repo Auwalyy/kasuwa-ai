@@ -4,6 +4,7 @@ import type { AiProviders } from './ai/providers.js';
 import type { ChannelRegistry } from './channels/channel.js';
 import type { Env } from './config/env.js';
 import type { BackgroundTasks } from './services/background-tasks.js';
+import type { BillingAccount } from './modules/billing/account.js';
 import type { Payments } from './modules/payments/payments.js';
 import type { WhatsApp } from './modules/whatsapp/whatsapp.js';
 import type { Mailer } from './services/mailer.js';
@@ -21,5 +22,7 @@ export interface AppContext {
   embedder: Embedder | null;
   whatsapp: WhatsApp | null;
   payments: Payments | null;
+  /** The account that receives the money for subscriptions. Null while there is none. */
+  billing: BillingAccount | null;
   realtime: Realtime;
 }

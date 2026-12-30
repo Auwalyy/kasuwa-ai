@@ -10,6 +10,7 @@
     "start": "node dist/server.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "db:indexes": "node dist/scripts/create-indexes.js",
+    "platform:access": "tsx --env-file-if-exists=../../.env src/scripts/platform-access.ts",
     "e2e:server": "tsx test/e2e-server.ts",
     "test": "vitest run",
     "eval:ai": "tsx --env-file-if-exists=../../.env evals/run.ts",

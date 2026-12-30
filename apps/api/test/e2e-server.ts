@@ -18,9 +18,12 @@ import { fakeEmbedder } from './fake-embedder.js';
 import { flutterwave } from '../src/modules/payments/flutterwave.js';
 import { paystack } from '../src/modules/payments/paystack.js';
 import type { AppContext } from '../src/context.js';
+import { ensurePlans } from '../src/modules/billing/plans.js';
+import { PlatformSettingsModel } from '../src/modules/platform/settings.model.js';
+import { UserModel } from '../src/modules/users/user.model.js';
 import { sweepAutomations } from '../src/modules/automations/engine.js';
 import { FakeGraph } from './fake-graph.js';
-import { FakePay } from './fake-pay.js';
+import { FakePay, PAYSTACK_KEY } from './fake-pay.js';
 
 const replSet = await MongoMemoryReplSet.create({
   replSet: { count: 1, storageEngine: 'wiredTiger' },
@@ -39,6 +42,9 @@ const env = loadEnv({
 const logger = createLogger(env);
 const outbox = new Map<string, string>();
 await connectDatabase(env);
+// With plans and limits, as in production. Every business starts with a free trial.
+await ensurePlans();
+await PlatformSettingsModel.create({ charging: true, chargingSince: new Date() });
 
 /** Follows a fixed plan instead of asking a model: search, order after a "yes", and answer. */
 const ai: AiProvider = {
@@ -108,6 +114,12 @@ const ctx = {
     providers: { paystack: paystack(pay.fetch), flutterwave: flutterwave(pay.fetch) },
     secrets: whatsapp.secrets,
   },
+  billing: {
+    api: paystack(pay.fetch),
+    secretKey: PAYSTACK_KEY,
+    webhookSecret: null,
+    mode: 'test',
+  },
   realtime,
   logger,
   background: new BackgroundTasks(logger),
@@ -131,6 +143,15 @@ createServer((req, res) => {
     const at = pay.transactions.findIndex((t) => t.reference === paid);
     if (at >= 0) pay.pay({}, at);
     res.writeHead(at >= 0 ? 200 : 404).end();
+    return;
+  }
+  // What `npm run platform:access` does on a server.
+  const staff = /^\/staff\/(.+)$/.exec(req.url ?? '')?.[1];
+  if (staff) {
+    const email = decodeURIComponent(staff);
+    void UserModel.updateOne({ email }, { platformRole: 'admin' }).then(() =>
+      res.writeHead(200).end(),
+    );
     return;
   }
   const text = outbox.get(decodeURIComponent(req.url?.slice(1) ?? ''));

@@ -28,7 +28,7 @@ import {
 } from './agent.model.js';
 import { isWithinHours } from './hours.js';
 import { buildSystemPrompt } from './prompt.js';
-import { isWithinBudget, paymentLinkOf, performRun, type Handoff } from './run.js';
+import { agentProblem, paymentLinkOf, performRun, type Handoff } from './run.js';
 import { isChange, runTool } from './tools.js';
 
 /** Longer than a run can take. Afterwards another process may take over. */
@@ -111,7 +111,7 @@ async function findAgent(ctx: AppContext, conversation: Conversation, pendingAt:
   ]);
   if (!business || !agent || !isWithinHours(agent.hours, business.timezone, new Date()))
     return null;
-  return (await isWithinBudget(ctx, businessId)) ? { business, agent } : null;
+  return (await agentProblem(ctx, agent)) ? null : { business, agent };
 }
 
 /** Answers once. Returns whether another customer message is waiting. */

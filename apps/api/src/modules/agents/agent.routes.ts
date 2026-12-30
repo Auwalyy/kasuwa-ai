@@ -5,7 +5,6 @@ import {
   pageQuerySchema,
   updateAgentSchema,
 } from '@kasuwa/validators';
-import { agentOptions } from '../../ai/providers.js';
 import type { AppContext } from '../../context.js';
 import type { ApiRouter } from '../../http/route.js';
 import { sharedLimiter } from '../../middleware/rate-limit.js';
@@ -33,7 +32,7 @@ export function agentRoutes(api: ApiRouter, ctx: AppContext) {
     '/businesses/:businessId/agent-options',
     'agents:read',
     { summary: 'List the models that agents can use' },
-    async () => agentOptions(ctx.ai, ctx.env.AI_DEFAULT_MODEL),
+    () => agents.getOptions(ctx),
   );
   api.tenant(
     'get',

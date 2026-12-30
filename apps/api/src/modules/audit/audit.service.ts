@@ -46,7 +46,16 @@ export type AuditAction =
   | 'automation.updated'
   | 'automation.activated'
   | 'automation.paused'
-  | 'automation.deleted';
+  | 'automation.deleted'
+  | 'billing.checkout_started'
+  | 'billing.cancelled'
+  | 'billing.resumed'
+  | 'billing.changed_by_platform'
+  | 'support.access_granted'
+  | 'support.access_ended'
+  | 'support.viewed'
+  | 'support.suspended'
+  | 'support.reactivated';
 
 interface AuditEntry {
   businessId: Types.ObjectId;
@@ -64,7 +73,8 @@ interface AuditEntry {
     | 'knowledge_source'
     | 'whatsapp_connection'
     | 'payment_account'
-    | 'automation';
+    | 'automation'
+    | 'invoice';
   targetId: Types.ObjectId | null;
   metadata?: Record<string, unknown>;
 }

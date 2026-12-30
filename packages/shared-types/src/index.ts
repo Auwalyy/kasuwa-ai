@@ -9,3 +9,5 @@ export * from './payments.js';
 export * from './follow-ups.js';
 export * from './automations.js';
 export * from './reports.js';
+export * from './billing.js';
+export * from './platform.js';

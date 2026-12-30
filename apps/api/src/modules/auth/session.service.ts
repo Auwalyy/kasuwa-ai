@@ -77,5 +77,5 @@ export async function resolveSession(env: Env, req: Request): Promise<AuthContex
       { lastSeenAt: new Date(now), expiresAt: new Date(expiresAt) },
     );
   }
-  return { user, sessionId: session._id, sessionToken: token };
+  return { user, sessionId: session._id, sessionToken: token, signedInAt: session.createdAt };
 }

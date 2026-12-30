@@ -7,6 +7,7 @@ import {
 } from '@/components/dashboard/account-settings';
 import { useBusiness } from '@/components/dashboard/business-context';
 import { BusinessForm } from '@/components/dashboard/business-form';
+import { SupportAccessPanel } from '@/components/dashboard/support-access';
 import { Notice, Panel } from '@/components/ui/feedback';
 import { useSessionActions } from '@/hooks/use-session';
 import { api } from '@/lib/api';
@@ -32,6 +33,7 @@ export default function SettingsPage() {
           <Notice>Only owners and admins can change business details.</Notice>
         )}
       </Panel>
+      {can('business:update') && <SupportAccessPanel />}
       <ProfilePanel name={session.user.name} />
       <PasswordPanel />
       <SessionsPanel />

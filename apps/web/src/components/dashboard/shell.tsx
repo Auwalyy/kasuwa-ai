@@ -23,6 +23,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { BillingBanner } from '@/components/billing/billing-banner';
 import { Logo } from '@/components/layout/logo';
 import { Button } from '@/components/ui/button';
 import { useSessionActions } from '@/hooks/use-session';
@@ -30,8 +31,7 @@ import { api } from '@/lib/api';
 import { cn } from '@/lib/utils';
 import { Notifications } from './notifications';
 
-/** Items without a path are not built yet, and are shown as such instead of linking nowhere. */
-const NAVIGATION: { label: string; icon: LucideIcon; path?: string }[] = [
+const NAVIGATION: { label: string; icon: LucideIcon; path: string }[] = [
   { label: 'Overview', icon: LayoutDashboard, path: 'overview' },
   { label: 'Inbox', icon: Inbox, path: 'inbox' },
   { label: 'AI Agents', icon: Bot, path: 'agents' },
@@ -43,7 +43,7 @@ const NAVIGATION: { label: string; icon: LucideIcon; path?: string }[] = [
   { label: 'Analytics', icon: BarChart3, path: 'analytics' },
   { label: 'Integrations', icon: Plug, path: 'integrations' },
   { label: 'Team', icon: UsersRound, path: 'team' },
-  { label: 'Billing', icon: CreditCard },
+  { label: 'Billing', icon: CreditCard, path: 'billing' },
   { label: 'Settings', icon: Settings, path: 'settings' },
 ];
 
@@ -122,15 +122,6 @@ export function DashboardShell({ session, current, children }: Props) {
         <nav aria-label="Workspace">
           <ul className="space-y-0.5 text-sm">
             {NAVIGATION.map(({ label, icon: Icon, path }) => {
-              if (!path) {
-                return (
-                  <li key={label} className="text-muted flex items-center gap-3 px-3 py-2">
-                    <Icon className="size-4" aria-hidden />
-                    {label}
-                    <span className="ml-auto text-xs">Soon</span>
-                  </li>
-                );
-              }
               const href = `${base}/${path}`;
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
@@ -156,7 +147,17 @@ export function DashboardShell({ session, current, children }: Props) {
         <div className="border-line mt-auto border-t pt-4 text-sm">
           <p className="truncate font-semibold">{session.user.name}</p>
           <p className="text-muted truncate">{session.user.email}</p>
-          <Button variant="ghost" size="sm" className="mt-2 -ml-3" onClick={() => void signOut()}>
+          {session.user.platformRole && (
+            <Link href="/admin" className="mt-2 inline-block font-medium underline">
+              Administration
+            </Link>
+          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2 -ml-3 flex"
+            onClick={() => void signOut()}
+          >
             <LogOut aria-hidden /> Sign out
           </Button>
           {signOutError && (
@@ -167,7 +168,10 @@ export function DashboardShell({ session, current, children }: Props) {
         </div>
       </div>
 
-      <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-8">
+        <BillingBanner />
+        {children}
+      </main>
     </div>
   );
 }

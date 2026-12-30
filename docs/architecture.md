@@ -7,12 +7,13 @@ A modular monolith: one Express API and one Next.js app in an npm workspace.
 The browser only calls the web app's own origin. Next.js forwards `/api/v1/*` to the API. This keeps
 the session cookie first-party and means CORS stays switched off.
 
-Every endpoint is registered through `ApiRouter` (`apps/api/src/http/route.ts`) with one of three
+Every endpoint is registered through `ApiRouter` (`apps/api/src/http/route.ts`) with one of four
 methods, so an endpoint cannot exist without an access rule:
 
 - `public_`: anyone
 - `user`: a session, plus a CSRF token for changes
 - `tenant`: membership of `:businessId` with a named permission
+- `platform`: the staff of KASUWA AI, as support or admin. Others get 404. These are left out of the OpenAPI document
 
 The OpenAPI document at `/api/v1/openapi.json` is generated from the same declarations. It describes
 requests and the response envelope. It does not yet describe the shape of each `data` value.
@@ -122,6 +123,16 @@ store totals per day. The definitions are in [analytics](analytics.md).
 - A payment settles an order once. The status of the attempt and of the order are part of the updates, in one
   transaction. Money that does not fit stays on the attempt as a problem, and the order does not change.
 - To add a provider, implement `PaymentProvider` (`modules/payments/provider.ts`).
+
+## Billing and administration
+
+- `getAccess` (`modules/billing/access.ts`) works out what a business may use from the settings, the trial and the paid
+  invoices. No state is stored, so none can be wrong, and no job has to run on time.
+- `requireRoom` and `limitProblem` are called where the work happens: runs of agents and automations, members, documents.
+- `activate` (`periods.ts`) is the only code that turns an invoice into time. It locks the subscription first. `settle` is the
+  only way to it for a payment online.
+- `modules/platform` reads across businesses with `crossTenant`, and returns counts and settings, never customers or messages.
+- See [billing](billing.md) and [administration](administration.md).
 
 ## Conversations
 

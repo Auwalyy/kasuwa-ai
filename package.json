@@ -19,6 +19,7 @@
     "dev:db": "npm run dev:db -w @kasuwa/api",
     "dev:api": "npm run dev -w @kasuwa/api",
     "dev:web": "npm run dev -w @kasuwa/web",
+    "platform:access": "npm run -s platform:access -w @kasuwa/api --",
     "typecheck": "npm run build:packages && npm run typecheck -w @kasuwa/api && npm run typecheck -w @kasuwa/web && tsc -p tsconfig.json",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",

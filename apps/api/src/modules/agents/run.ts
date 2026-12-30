@@ -13,7 +13,9 @@ import {
 import { providerFor } from '../../ai/providers.js';
 import type { AppContext } from '../../context.js';
 import type { AgentToolName } from '@kasuwa/shared-types';
+import { getAccess, limitProblem, monthStart } from '../billing/access.js';
 import { EmbeddingChargeModel } from '../knowledge/knowledge.model.js';
+import { getSettings } from '../platform/settings.model.js';
 import { AgentRunModel, type Agent, type AgentRun } from './agent.model.js';
 import { rulesFor } from './prompt.js';
 import { reviewReply } from './safety.js';
@@ -152,8 +154,8 @@ export async function performRun(
 }
 
 export async function getUsage(ctx: AppContext, businessId: Types.ObjectId): Promise<AiUsageDto> {
-  const now = new Date();
-  const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth()));
+  const month = monthStart();
+  const { plan } = await getAccess(businessId);
   const [totals] = await AgentRunModel.aggregate<Omit<AiUsageDto, 'budgetMicros'>>([
     { $match: { businessId, createdAt: { $gte: month } } },
     {
@@ -173,8 +175,21 @@ export async function getUsage(ctx: AppContext, businessId: Types.ObjectId): Pro
     runs: totals?.runs ?? 0,
     handedOff: totals?.handedOff ?? 0,
     costMicros: (totals?.costMicros ?? 0) + (embeddings?.costMicros ?? 0),
-    budgetMicros: Math.round(ctx.env.AI_MONTHLY_BUDGET_USD * 1_000_000),
+    budgetMicros: Math.round((plan?.aiBudgetUsd ?? ctx.env.AI_MONTHLY_BUDGET_USD) * 1_000_000),
   };
+}
+
+/** Why an agent may not work now, or null. */
+export async function agentProblem(
+  ctx: AppContext,
+  { businessId, model }: Pick<Agent, 'businessId' | 'model'>,
+): Promise<string | null> {
+  const { aiPaused, disabledModels } = await getSettings();
+  if (aiPaused) return 'AI agents are paused on the whole platform at the moment';
+  if (disabledModels.includes(model)) return 'This AI model is switched off at the moment';
+  const problem = await limitProblem(businessId, 'aiAnswers');
+  if (problem) return problem;
+  return (await isWithinBudget(ctx, businessId)) ? null : 'The AI budget for this month is used up';
 }
 
 export async function isWithinBudget(ctx: AppContext, businessId: Types.ObjectId) {

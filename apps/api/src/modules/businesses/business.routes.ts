@@ -1,4 +1,9 @@
-import { createBusinessSchema, pageQuerySchema, updateBusinessSchema } from '@kasuwa/validators';
+import {
+  createBusinessSchema,
+  pageQuerySchema,
+  supportAccessSchema,
+  updateBusinessSchema,
+} from '@kasuwa/validators';
 import type { ApiRouter } from '../../http/route.js';
 import { listAuditLogs } from '../audit/audit.service.js';
 import * as businesses from './business.service.js';
@@ -33,6 +38,18 @@ export function businessRoutes(api: ApiRouter) {
     'business:update',
     { summary: 'Mark onboarding as complete' },
     ({ auth, tenant }) => businesses.completeOnboarding(tenant.businessId, auth.user),
+  );
+
+  api.tenant(
+    'post',
+    '/businesses/:businessId/support-access',
+    'business:update',
+    {
+      summary: 'Allow the support of KASUWA AI to see technical details for some time',
+      body: supportAccessSchema,
+    },
+    ({ auth, tenant, body }) =>
+      businesses.setSupportAccess(tenant.businessId, auth.user, body.hours),
   );
 
   api.tenant(

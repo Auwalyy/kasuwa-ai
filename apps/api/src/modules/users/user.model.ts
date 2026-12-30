@@ -1,3 +1,4 @@
+import { PLATFORM_ROLES } from '@kasuwa/shared-types';
 import { Schema, model, type HydratedDocument, type InferSchemaType } from 'mongoose';
 
 const userSchema = new Schema(
@@ -8,6 +9,8 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     emailVerifiedAt: { type: Date, default: null },
     disabledAt: { type: Date, default: null },
+    /** Works for KASUWA AI. Only `scripts/platform-access.ts` on the server can set this. */
+    platformRole: { type: String, enum: [...PLATFORM_ROLES, null], default: null },
   },
   { timestamps: true },
 );

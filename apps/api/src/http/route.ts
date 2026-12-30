@@ -1,4 +1,9 @@
-import { roleHasPermission, type ApiSuccess, type Permission } from '@kasuwa/shared-types';
+import {
+  roleHasPermission,
+  type ApiSuccess,
+  type Permission,
+  type PlatformRole,
+} from '@kasuwa/shared-types';
 import { objectIdSchema, type CountryCode } from '@kasuwa/validators';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 import type { ZodType } from 'zod';
@@ -8,8 +13,12 @@ import type { AuthContext, TenantContext } from '../middleware/request-types.js'
 import { resolveSession } from '../modules/auth/session.service.js';
 import { BusinessModel } from '../modules/businesses/business.model.js';
 import { MembershipModel } from '../modules/memberships/membership.model.js';
+import type { UserDocument } from '../modules/users/user.model.js';
 import { deriveCsrfToken, safeEqual } from '../utils/crypto.js';
 import { AppError, forbidden, notFound, unauthenticated } from '../utils/errors.js';
+
+/** Staff sign in more often than others, because their account reaches all businesses. */
+const PLATFORM_SESSION = 12 * 3_600_000;
 
 type Method = 'get' | 'post' | 'patch' | 'delete';
 
@@ -17,7 +26,7 @@ export interface RouteDoc {
   method: Method;
   path: string;
   summary: string;
-  access: 'public' | 'user' | Permission;
+  access: 'public' | 'user' | `platform:${PlatformRole}` | Permission;
   body?: ZodType;
   query?: ZodType;
   status: number;
@@ -93,6 +102,26 @@ export class ApiRouter {
       const auth = await this.authenticate(input.req);
       const tenant = await this.authorize(auth, input.id('businessId'), permission);
       return handler({ ...input, auth, tenant });
+    });
+  }
+
+  /** For people who work for KASUWA AI. `support` may be called by administrators as well. */
+  platform<B = undefined, Q = undefined>(
+    method: Method,
+    path: `/platform/${string}`,
+    role: PlatformRole,
+    options: RouteOptions<B, Q>,
+    handler: Handler<Input<B, Q> & { staff: UserDocument }>,
+  ) {
+    this.add(method, path, `platform:${role}`, options, async (input) => {
+      const { user, signedInAt } = await this.authenticate(input.req);
+      // Everyone else gets the same answer as for an address that does not exist.
+      if (!user.platformRole) throw notFound();
+      if (role === 'admin' && user.platformRole !== 'admin') throw forbidden();
+      if (Date.now() - signedInAt.getTime() > PLATFORM_SESSION) {
+        throw forbidden('Sign out and in again to open the administration');
+      }
+      return handler({ ...input, staff: user });
     });
   }
 

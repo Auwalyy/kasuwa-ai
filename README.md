@@ -5,7 +5,8 @@ organised, verified and fulfilled orders. First customers: fashion sellers in La
 
 **In development, not ready for real customers.** Accounts, teams, customers, products, stock, orders, delivery, returns,
 the shared inbox, AI agents, the knowledge base and automations work. WhatsApp and online payments are built but not fully
-tested with real accounts. Analytics work too. Other channels and billing are not built yet. See
+tested with real accounts. Analytics, subscriptions, the administration and the
+website work too, but subscriptions are not tested with the real Paystack. Other channels are not built yet. See
 [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for the exact status.
 
 ## Run it locally
@@ -48,7 +49,7 @@ the keys in `.env` and costs a few US cents per model.
 - `packages/validators`: Zod schemas used by both apps
 - `docs`: [architecture](docs/architecture.md), [security](docs/security.md),
   [deployment](docs/deployment.md), [WhatsApp](docs/whatsapp.md),
-  [online payments](docs/payments.md)
+  [online payments](docs/payments.md), [billing](docs/billing.md), [administration](docs/administration.md)
 - Market: [validation](docs/product-validation.md), [research](docs/market-research.md),
   [competitors](docs/competitor-analysis.md), [interview guide](docs/customer-interview-guide.md),
   [pilot](docs/pilot-programme.md)

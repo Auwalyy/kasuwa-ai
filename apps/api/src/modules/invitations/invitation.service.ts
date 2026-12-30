@@ -8,6 +8,7 @@ import { invitationEmail } from '../../services/email-templates.js';
 import { generateToken, hashToken } from '../../utils/crypto.js';
 import { AppError, conflict, forbidden, invalidToken, notFound } from '../../utils/errors.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { limitProblem, requireRoom } from '../billing/access.js';
 import { BusinessModel } from '../businesses/business.model.js';
 import { MembershipModel } from '../memberships/membership.model.js';
 import { UserModel, type UserDocument } from '../users/user.model.js';
@@ -59,6 +60,7 @@ export async function createInvitation(
   if (pending >= MAX_PENDING) {
     throw new AppError(409, 'LIMIT_REACHED', 'Revoke some pending invitations first');
   }
+  await requireRoom(businessId, 'members', { extra: pending });
   const business = await BusinessModel.findById(businessId).lean().orFail();
 
   const token = generateToken();
@@ -166,8 +168,22 @@ export async function acceptInvitation(
         );
       }
       const { businessId, role } = invitation;
-      if (!(await BusinessModel.exists({ _id: businessId, suspendedAt: null }).session(session))) {
-        throw invalidToken();
+      // The change makes two people who join at the same time wait for each other.
+      const business = await BusinessModel.updateOne(
+        { _id: businessId, suspendedAt: null },
+        { $inc: { membershipVersion: 1 } },
+        { session },
+      );
+      if (business.modifiedCount !== 1) throw invalidToken();
+      const isMember = await MembershipModel.exists({ businessId, userId: user._id }).session(
+        session,
+      );
+      if (!isMember && (await limitProblem(businessId, 'members', { session }))) {
+        throw new AppError(
+          409,
+          'LIMIT_REACHED',
+          'The plan of this business has no room for another member. Ask the person who invited you.',
+        );
       }
       const accepted = await InvitationModel.updateOne(
         { businessId, _id: invitation._id, status: 'pending' },

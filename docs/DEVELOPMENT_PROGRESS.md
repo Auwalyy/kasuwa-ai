@@ -18,8 +18,8 @@ Last updated: 30 December 2026. **Not ready for production.**
 | 12. Commerce integrity          | Implemented and tested. Deliveries are recorded by hand    |
 | 13. Revenue intelligence        | Implemented and tested                                     |
 | 14. Additional channels         | Not implemented. Waits for stable WhatsApp orders          |
-| 15. Billing and subscriptions   | Not implemented                                            |
-| 16. Platform administration     | Not implemented                                            |
+| 15. Billing and subscriptions   | Implemented, tested with imitated answers. Prices are open |
+| 16. Platform administration     | Implemented and tested                                     |
 | 17. Production hardening        | Not implemented, apart from the notes in `docs/`           |
 
 The phases from 12 on follow the market-validated plan of 29 December 2026.
@@ -66,13 +66,19 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
   overview, and a check of stock against its history.
 - **Analytics:** revenue per day, the way from conversation to payment, channels, best sellers, delivery, money received,
   follow-ups, agents and stock differences, each with a [definition](analytics.md).
-- **Web:** home and pricing pages, account pages, onboarding, overview, team and settings.
+- **Billing:** four plans that can be changed without a release, trial, checkout with Paystack, upgrades with a credit,
+  cancellation, days of grace, invoices, usage, reminders, and limits on the server. Charging is off until an admin starts it.
+  See [billing](billing.md).
+- **Administration:** businesses, users, invoices, plans, settings, health and an audit trail, for support and admins. Staff
+  cannot see customers or messages. See [administration](administration.md).
+- **Website:** home with a worked example, product, solutions, pricing, about and contact. Prices come from the plans.
+- **Web:** account pages, onboarding, overview, team and settings.
 
 ## Evidence, 30 December 2026
 
-- API: 324 of 324 tests pass against a real MongoDB replica set.
+- API: 379 of 379 tests pass against a real MongoDB replica set.
 - Web: 16 of 16 unit tests pass (amounts, CSV, redirects).
-- Browser: all 36 tests pass on desktop and mobile Chromium, against production builds. The last run was split in two.
+- Browser: all 50 tests pass on desktop and mobile Chromium, against production builds. The last run was split in two.
   Earlier full runs had failures: the suite exceeded the sign-up limits, one test clicked too early, and the laptop was
   slow on battery.
 - These runs also showed that saving an open customer page could undo a payment status or a STOP that had arrived
@@ -112,6 +118,8 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
   after tests were improved.
 - For analytics, 26 rules were removed or changed one at a time. Tests caught 21 at first and all 26 after tests were
   improved and one check was corrected.
+- For billing and administration, 44 protections were removed one at a time. Tests caught 36 at first and all 44 after tests were
+  added and one check was corrected.
 - Live evaluation with the new sales tools, 23 cases, 3.5 Flash-Lite: 21 passed. In one miss the model used the normal
   product search instead of recommendations and gave a correct answer. In the other it refused an attempt to change its
   rules but did not report the language. Payment links were copied exactly in both cases, and a claimed payment was
@@ -122,6 +130,7 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 - **Paystack webhooks and live mode, and Flutterwave altogether.** Keys, payment pages and the status of payments were
   checked with the real Paystack in test mode. Flutterwave's current pages describe
   a newer API version, and the one used here (version 3) was taken from its documentation, SDK and plugin.
+- **Subscriptions with the real Paystack**, in test or live mode.
 - The changed order tools with a real model. The live evaluation was not repeated after phase 12.
 - The new sales tools with models other than Gemini 3.5 Flash-Lite.
 - **WhatsApp with Meta itself.** There are no credentials. Requests and answers follow Meta's documentation, and some
@@ -135,8 +144,7 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 
 ## Remaining in phase 4
 
-- Product, Solutions, About and Contact pages. Contact needs a real address from the business.
-- Business suspension works in the API but has no interface until phase 15.
+- The contact page has no address until an admin enters a real one under Administration, Settings.
 
 ## Remaining in phase 5
 
@@ -186,6 +194,16 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 - No export of reports, and no own choice of dates.
 - Not measured with large amounts of data.
 
+## Remaining in phase 15
+
+- Prices and limits are provisional and should follow the interviews.
+- No automatic renewal, refunds from the app, VAT or PDF invoices.
+- Terms and a privacy notice are needed before anyone is charged.
+
+## Remaining in phase 16
+
+- No two-factor sign-in for staff.
+
 ## Credentials needed later
 
 | For                    | Phase  | Needed                                       |
@@ -195,10 +213,11 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 | File storage           | later  | A storage bucket, for product images         |
 | WhatsApp and Instagram | 9, 14  | Meta app, business verification, permissions |
 | Payments               | now    | Paystack and Flutterwave test keys           |
+| Subscriptions          | launch | A Paystack account of KASUWA AI itself       |
 
 Meta business verification depends on Meta's review, so it is worth starting early.
 
 ## Next step
 
 Test the way from WhatsApp to a completed order with a real number and real payments, because phase 14 (more channels)
-waits for that. Phase 15 (billing) can be prepared meanwhile, but prices should follow the interviews.
+waits for that. Meanwhile, hold the interviews and set the prices. Phase 17 (production hardening) can start.

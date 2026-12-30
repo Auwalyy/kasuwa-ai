@@ -14,6 +14,8 @@ import { accountRoutes } from './modules/account/account.routes.js';
 import { authRoutes } from './modules/auth/auth.routes.js';
 import { agentRoutes } from './modules/agents/agent.routes.js';
 import { automationRoutes } from './modules/automations/automation.routes.js';
+import { billingRoutes } from './modules/billing/billing.routes.js';
+import { billingWebhooks } from './modules/billing/webhook.routes.js';
 import { businessRoutes } from './modules/businesses/business.routes.js';
 import { conversationRoutes } from './modules/conversations/conversation.routes.js';
 import { customerRoutes } from './modules/customers/customer.routes.js';
@@ -25,6 +27,7 @@ import { orderRoutes } from './modules/orders/order.routes.js';
 import { followUpRoutes } from './modules/follow-ups/follow-up.routes.js';
 import { paymentRoutes } from './modules/payments/payment.routes.js';
 import { paymentWebhooks } from './modules/payments/webhook.routes.js';
+import { platformRoutes } from './modules/platform/platform.routes.js';
 import { productRoutes } from './modules/products/product.routes.js';
 import { reportRoutes } from './modules/reports/report.routes.js';
 import { taskRoutes } from './modules/tasks/task.routes.js';
@@ -98,11 +101,15 @@ export function createApp(ctx: AppContext): Express {
   taskRoutes(api);
   reportRoutes(api);
   notificationRoutes(api);
-  const openApi = buildOpenApi(api.docs);
+  billingRoutes(api, ctx);
+  platformRoutes(api, ctx);
+  // The document is public, and the administration is nobody else's concern.
+  const openApi = buildOpenApi(api.docs.filter((d) => !d.path.startsWith('/platform/')));
 
   // Comes first: the signature covers the unparsed body, and the limits for browsers do not fit.
   app.use('/api/v1/webhooks/whatsapp', whatsAppWebhooks(ctx));
   app.use('/api/v1/webhooks/payments', paymentWebhooks(ctx));
+  app.use('/api/v1/webhooks/billing', billingWebhooks(ctx));
 
   // There is deliberately no CORS middleware: the web app calls the API through its own origin.
   app.use(

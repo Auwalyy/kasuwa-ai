@@ -81,3 +81,22 @@ export const invitationEmail = (
     action: { label: 'View invitation', url: link(origin, '/invite', token) },
     footer: 'This invitation expires in 7 days. If you were not expecting it, ignore this email.',
   });
+
+export const billingEmail = (
+  origin: string,
+  to: string,
+  name: string,
+  business: { _id: { toString(): string }; name: string },
+  subject: string,
+  text: string,
+) =>
+  render({
+    to,
+    subject: `${subject}: ${business.name}`,
+    paragraphs: [`Hello ${name},`, `This is about ${business.name}.`, text],
+    action: {
+      label: 'Open Billing',
+      url: `${origin}/dashboard/${business._id.toString()}/billing`,
+    },
+    footer: 'You receive this email because you manage the plan of this business.',
+  });

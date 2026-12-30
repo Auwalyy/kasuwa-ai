@@ -22,6 +22,12 @@ const envSchema = z
       .string()
       .refine((key) => Buffer.from(key, 'base64').length === 32, 'must be 32 bytes in base64')
       .optional(),
+    /** The platform's own account, for subscriptions. It is never used for sales of businesses. */
+    BILLING_PAYSTACK_SECRET_KEY: z
+      .string()
+      .regex(/^[sr]k_(test|live)_/, 'must be a secret key of Paystack')
+      .optional(),
+    BILLING_PAYSTACK_SIGNING_SECRET: z.string().optional(),
     GEMINI_API_KEY: z.string().optional(),
     /**
      * Confirms that the key belongs to a project with billing. Google may use and read what is sent
@@ -49,6 +55,9 @@ const envSchema = z
       if (env.EMAIL_PROVIDER === 'console') fail('EMAIL_PROVIDER', 'must be smtp in production');
       if (!env.WEB_ORIGIN.startsWith('https://'))
         fail('WEB_ORIGIN', 'must use https in production');
+      // A test key accepts test cards, so anyone could have a plan for free.
+      if (env.BILLING_PAYSTACK_SECRET_KEY && !/^.k_live_/.test(env.BILLING_PAYSTACK_SECRET_KEY))
+        fail('BILLING_PAYSTACK_SECRET_KEY', 'must be a live key in production');
       if (env.GEMINI_API_KEY && !env.GEMINI_PAID_TIER)
         fail('GEMINI_PAID_TIER', 'must be true in production, see docs/security.md');
     }

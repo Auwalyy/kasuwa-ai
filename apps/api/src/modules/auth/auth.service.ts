@@ -22,8 +22,10 @@ import {
   hashToken,
   verifyPassword,
 } from '../../utils/crypto.js';
-import { AppError, invalidToken } from '../../utils/errors.js';
+import { AppError, forbidden, invalidToken } from '../../utils/errors.js';
 import { listBusinessesForUser } from '../businesses/business.service.js';
+import { InvitationModel } from '../invitations/invitation.model.js';
+import { getSettings } from '../platform/settings.model.js';
 import { toUserDto } from '../users/user.dto.js';
 import { UserModel, type UserDocument } from '../users/user.model.js';
 import { SessionModel } from './session.model.js';
@@ -63,6 +65,15 @@ const activeToken = (token: string, purpose: UserTokenPurpose) => ({
  * Emails are sent in the background so that response time does not reveal it either.
  */
 export async function register({ env, mailer, background }: AppContext, input: RegisterInput) {
+  if (!(await getSettings()).registrationOpen) {
+    // crossTenant: only answers whether this person was invited.
+    const isInvited = await InvitationModel.exists({
+      email: input.email,
+      status: 'pending',
+      expiresAt: { $gt: new Date() },
+    }).setOptions({ crossTenant: true });
+    if (!isInvited) throw forbidden('KASUWA AI does not take new accounts at the moment');
+  }
   const passwordHash = await hashPassword(input.password);
   let user: UserDocument | null;
   try {
@@ -178,6 +189,6 @@ export async function describeSession(
   return {
     user: toUserDto(user),
     csrfToken: deriveCsrfToken(env.SESSION_SECRET, sessionToken),
-    businesses: await listBusinessesForUser(user._id),
+    ...(await listBusinessesForUser(user._id)),
   };
 }

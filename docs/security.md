@@ -51,6 +51,15 @@
   but no name, address or products.
 - Card details are entered at the provider only.
 
+## Billing and administration
+
+- Prices come from the plan on the server. A plan starts only after Paystack confirmed the amount, currency and mode, or
+  after an admin recorded a payment with a reason.
+- Limits are enforced on the server. Changing a request in the browser has no effect.
+- Staff access can only be given on the server, ends after 12 hours, and is invisible to everyone else.
+- Staff cannot see customers, messages or orders. Technical details need the consent of the business, for a limited time.
+- Every change by staff needs a reason and is recorded, for the business as well.
+
 ## Automations
 
 - Only owners, admins and managers can change them, and each change is in the audit log.
@@ -75,7 +84,7 @@
 - Scripts are allowed inline by the content security policy, because Next.js static pages need it.
 - IP-based limits depend on `TRUST_PROXY_HOPS`. See [deployment](deployment.md).
 - Sign-ins and password changes are not in an audit log.
-- No multi-factor authentication, and no check against leaked passwords.
+- No multi-factor authentication, also not for staff, who should get it first. No check against leaked passwords.
 - No data export, account deletion or retention workflow, and no privacy notice. These are needed for
   the Nigeria Data Protection Act and require legal review before real customer data is processed.
 - No independent security review has taken place.

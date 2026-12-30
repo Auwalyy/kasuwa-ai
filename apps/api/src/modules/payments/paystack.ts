@@ -66,7 +66,7 @@ export function paystack(fetcher: typeof fetch = fetch): PaymentProvider {
         currency,
         email,
         callback_url: returnUrl,
-        metadata: { order_number: orderNumber },
+        ...(orderNumber !== undefined && { metadata: { order_number: orderNumber } }),
       });
       if (!ok) throw new PaymentError('refused', `status ${status}`);
       return checkoutUrl(read(createdSchema, content).data.authorization_url);

@@ -22,9 +22,13 @@ export function providerFor(providers: AiProviders, model: string): AiProvider |
   return info && providers[info.provider];
 }
 
-export function agentOptions(providers: AiProviders, preferred?: string): AgentOptionsDto {
+export function agentOptions(
+  providers: AiProviders,
+  preferred?: string,
+  disabled: string[] = [],
+): AgentOptionsDto {
   const models = Object.entries(MODELS)
-    .filter(([, { provider }]) => providers[provider])
+    .filter(([id, { provider }]) => providers[provider] && !disabled.includes(id))
     .map(([id, { label, provider }]) => ({ id, label, provider }));
   const chosen = models.find((m) => m.id === preferred) ?? models[0];
   return { models, defaultModel: chosen?.id ?? null };

@@ -118,14 +118,38 @@ test('login never redirects to another site', async ({ page }) => {
   await expect(page).toHaveURL(/localhost:3100\/onboarding$/);
 });
 
-for (const path of ['/', '/pricing', '/login', '/register']) {
+const PUBLIC = ['/', '/product', '/solutions', '/pricing', '/about', '/contact'];
+for (const path of [...PUBLIC, '/login', '/register']) {
   test(`${path} fits the screen without sideways scrolling`, async ({ page }, info) => {
-    await page.goto(path);
+    const problems = watchForErrors(page);
+    await page.goto(path, { waitUntil: 'networkidle' });
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({ path: info.outputPath('page.png'), fullPage: true });
+    expect(problems).toEqual([]);
   });
 }
+
+test('a visitor follows the example and finds the way to an account', async ({ page }) => {
+  await page.goto('/');
+  const demo = page.getByRole('figure').filter({ has: page.getByRole('tablist') });
+  await expect(demo.getByText('Adire two-piece, size 14')).toBeVisible();
+  await demo.getByRole('tab', { name: 'Question' }).press('ArrowRight');
+  await expect(demo.getByRole('tab', { name: 'Order' })).toBeFocused();
+  await expect(demo.getByText('#118, 1 item')).toBeVisible();
+  await demo.getByRole('tab', { name: 'Payment' }).click();
+  await expect(demo.getByText('Paystack, not a screenshot')).toBeVisible();
+
+  const menu = page.getByRole('button', { name: 'Open menu' });
+  if (await menu.isVisible()) await menu.click();
+  const main = page.getByRole('navigation', { name: 'Main' });
+  await main.getByRole('link', { name: 'Pricing' }).click();
+  await expect(page.getByRole('heading', { name: 'Growth' })).toBeVisible();
+  await expect(page.getByText('₦30,000')).toBeVisible();
+  if (await menu.isVisible()) await menu.click();
+  await main.getByRole('link', { name: 'Create account' }).click();
+  await expect(page).toHaveURL(/\/register$/);
+});

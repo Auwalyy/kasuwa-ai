@@ -27,6 +27,7 @@ export const toBusinessDto = (b: Business & { _id: Types.ObjectId }): BusinessDt
   currency: b.currency,
   timezone: b.timezone,
   onboardingCompletedAt: b.onboardingCompletedAt?.toISOString() ?? null,
+  supportAccessUntil: b.supportAccessUntil?.toISOString() ?? null,
   createdAt: b.createdAt.toISOString(),
 });
 
@@ -37,22 +38,25 @@ const localeFor = (country: keyof typeof COUNTRIES) => {
 
 export async function listBusinessesForUser(
   userId: Types.ObjectId,
-): Promise<BusinessMembershipDto[]> {
+): Promise<{ businesses: BusinessMembershipDto[]; suspended: string[] }> {
   // crossTenant: lists the user's own memberships, restricted by userId.
   const memberships = await MembershipModel.find({ userId }, null, { crossTenant: true })
     .sort({ _id: 1 })
     .lean();
-  const businesses = await BusinessModel.find({
+  const found = await BusinessModel.find({
     _id: { $in: memberships.map((m) => m.businessId) },
-    suspendedAt: null,
   }).lean();
+  const businesses = found.filter((b) => !b.suspendedAt);
   const byId = new Map(businesses.map((b) => [b._id.toString(), b]));
-  return memberships.flatMap(({ businessId, role }) => {
-    const business = byId.get(businessId.toString());
-    return business
-      ? [{ business: toBusinessDto(business), role, permissions: permissionsForRole(role) }]
-      : [];
-  });
+  return {
+    businesses: memberships.flatMap(({ businessId, role }) => {
+      const business = byId.get(businessId.toString());
+      return business
+        ? [{ business: toBusinessDto(business), role, permissions: permissionsForRole(role) }]
+        : [];
+    }),
+    suspended: found.filter((b) => b.suspendedAt).map((b) => b.name),
+  };
 }
 
 export async function createBusiness(
@@ -157,3 +161,28 @@ export async function completeOnboarding(
   });
   return getBusiness(businessId);
 }
+
+/** The business decides itself whether, and for how long, our support may look at details. */
+export const setSupportAccess = (
+  businessId: Types.ObjectId,
+  actor: UserDocument,
+  hours: number,
+): Promise<BusinessDto> =>
+  withTransaction(async (session) => {
+    const business = await BusinessModel.findByIdAndUpdate(
+      businessId,
+      { supportAccessUntil: hours > 0 ? new Date(Date.now() + hours * 3_600_000) : null },
+      { session, returnDocument: 'after' },
+    )
+      .orFail()
+      .lean();
+    await recordAudit(session, {
+      businessId,
+      actor,
+      action: hours > 0 ? 'support.access_granted' : 'support.access_ended',
+      targetType: 'business',
+      targetId: businessId,
+      metadata: { hours },
+    });
+    return toBusinessDto(business);
+  });

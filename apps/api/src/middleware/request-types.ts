@@ -7,6 +7,7 @@ export interface AuthContext {
   user: UserDocument;
   sessionId: Types.ObjectId;
   sessionToken: string;
+  signedInAt: Date;
 }
 
 /** What services need to know about the business they work for. */

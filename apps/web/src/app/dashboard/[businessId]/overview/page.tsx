@@ -51,6 +51,15 @@ const ACTION_LABELS: Record<string, string> = {
   'automation.activated': 'activated an automation',
   'automation.paused': 'paused an automation',
   'automation.deleted': 'deleted an automation',
+  'billing.checkout_started': 'opened the payment page for a plan',
+  'billing.cancelled': 'cancelled the plan',
+  'billing.resumed': 'kept the plan after all',
+  'billing.changed_by_platform': '(KASUWA AI) changed the plan',
+  'support.access_granted': 'allowed KASUWA AI to see technical details',
+  'support.access_ended': 'ended the access of KASUWA AI',
+  'support.viewed': '(KASUWA AI) looked at technical details',
+  'support.suspended': '(KASUWA AI) suspended the business',
+  'support.reactivated': '(KASUWA AI) reactivated the business',
 };
 
 function SetupPanel() {

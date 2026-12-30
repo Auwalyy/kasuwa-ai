@@ -27,11 +27,12 @@ import { recordAudit, type AuditAction } from '../audit/audit.service.js';
 import { BusinessModel } from '../businesses/business.model.js';
 import { KnowledgeSourceModel } from '../knowledge/knowledge.model.js';
 import { searchKnowledge } from '../knowledge/search.js';
+import { getSettings } from '../platform/settings.model.js';
 import type { UserDocument } from '../users/user.model.js';
 import { toolFailure } from './actions.js';
 import { AgentModel, AgentRunModel, type Agent, type AgentRun } from './agent.model.js';
 import { buildSystemPrompt } from './prompt.js';
-import { isWithinBudget, performRun } from './run.js';
+import { agentProblem, performRun } from './run.js';
 import { TOOLS, isChange, runTool } from './tools.js';
 
 const MAX_AGENTS = 20;
@@ -88,13 +89,17 @@ async function findAgent({ businessId }: TenantContext, id: string): Promise<Age
 export const getAgent = async (tenant: TenantContext, id: string) =>
   toDto(await findAgent(tenant, id));
 
+/** The models that have a key and that the platform has not switched off. */
+export const getOptions = async ({ ai, env }: AppContext) =>
+  agentOptions(ai, env.AI_DEFAULT_MODEL, (await getSettings()).disabledModels);
+
 export async function createAgent(
   ctx: AppContext,
   { businessId }: TenantContext,
   actor: UserDocument,
   { type, name }: CreateAgentInput,
 ): Promise<AgentDto> {
-  const { defaultModel } = agentOptions(ctx.ai, ctx.env.AI_DEFAULT_MODEL);
+  const { defaultModel } = await getOptions(ctx);
   if (!defaultModel) {
     throw new AppError(503, 'AI_UNAVAILABLE', 'No AI provider is set up on this server');
   }
@@ -252,9 +257,8 @@ export async function chat(
   if (!providerFor(ctx.ai, agent.model)) {
     throw new AppError(503, 'AI_UNAVAILABLE', 'The chosen AI model is not available');
   }
-  if (!(await isWithinBudget(ctx, businessId))) {
-    throw new AppError(409, 'LIMIT_REACHED', 'The AI budget for this month is used up');
-  }
+  const problem = await agentProblem(ctx, agent);
+  if (problem) throw new AppError(409, 'LIMIT_REACHED', problem);
   const business = await BusinessModel.findById(businessId).orFail().lean();
   const run = (
     await AgentRunModel.create({ businessId, agentId: agent._id, kind: 'chat', model: agent.model })

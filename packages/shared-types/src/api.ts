@@ -1,3 +1,4 @@
+import type { PlatformRole } from './platform.js';
 import type { BusinessRole, Permission } from './permissions.js';
 
 export const ERROR_CODES = [
@@ -52,6 +53,8 @@ export interface UserDto {
   name: string;
   email: string;
   emailVerified: boolean;
+  /** Set for people who work for KASUWA AI. */
+  platformRole: PlatformRole | null;
   createdAt: string;
 }
 
@@ -67,6 +70,8 @@ export interface BusinessDto {
   currency: string;
   timezone: string;
   onboardingCompletedAt: string | null;
+  /** Until then, the support of KASUWA AI may see technical details. */
+  supportAccessUntil: string | null;
   createdAt: string;
 }
 
@@ -80,6 +85,8 @@ export interface SessionStateDto {
   user: UserDto;
   csrfToken: string;
   businesses: BusinessMembershipDto[];
+  /** Names of businesses that the platform has suspended. */
+  suspended: string[];
 }
 
 export interface SessionDto {
