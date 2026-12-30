@@ -24,6 +24,8 @@ import {
 } from '../../utils/crypto.js';
 import { AppError, forbidden, invalidToken } from '../../utils/errors.js';
 import { listBusinessesForUser } from '../businesses/business.service.js';
+import { recordAccountEvent } from '../account/account-event.service.js';
+import { notifyOwner, requireCode } from '../account/two-factor.service.js';
 import { InvitationModel } from '../invitations/invitation.model.js';
 import { getSettings } from '../platform/settings.model.js';
 import { toUserDto } from '../users/user.dto.js';
@@ -135,15 +137,25 @@ export async function verifyEmail(
     if (!consumed || !updated) throw invalidToken();
     return updated;
   });
+  await recordAccountEvent(user._id, 'signed_in', req);
   return { user: verified, sessionToken: await createSession(user._id, req) };
 }
 
 export async function login(
-  { email, password }: LoginInput,
+  ctx: AppContext,
+  { email, password, code }: LoginInput,
   req: Request,
 ): Promise<{ user: UserDocument; sessionToken: string }> {
   const user = await UserModel.findOne({ email }).select('+passwordHash');
-  if (!(await verifyPassword(user?.passwordHash, password)) || !user) throw invalidCredentials();
+  if (!(await verifyPassword(user?.passwordHash, password)) || !user) {
+    // In the background, so that the time of the answer does not reveal the account.
+    if (user) {
+      ctx.background.run('record failed sign-in', () =>
+        recordAccountEvent(user._id, 'sign_in_failed', req),
+      );
+    }
+    throw invalidCredentials();
+  }
   // Account state is revealed only to someone who knows the password.
   if (user.disabledAt) {
     throw new AppError(403, 'ACCOUNT_DISABLED', 'This account is disabled. Contact support.');
@@ -151,6 +163,18 @@ export async function login(
   if (!user.emailVerifiedAt) {
     throw new AppError(403, 'EMAIL_NOT_VERIFIED', 'Confirm your email address before signing in');
   }
+  if (user.twoFactorAt) {
+    if (!code) {
+      throw new AppError(403, 'TWO_FACTOR_REQUIRED', 'Enter the code from your authenticator app');
+    }
+    try {
+      await requireCode(ctx, user._id, code, req);
+    } catch (err) {
+      await recordAccountEvent(user._id, 'sign_in_failed', req);
+      throw err;
+    }
+  }
+  await recordAccountEvent(user._id, 'signed_in', req);
   return { user, sessionToken: await createSession(user._id, req) };
 }
 
@@ -163,9 +187,13 @@ export function requestPasswordReset({ env, mailer, background }: AppContext, em
   });
 }
 
-export async function resetPassword({ token, password }: ResetPasswordInput) {
+export async function resetPassword(
+  ctx: AppContext,
+  { token, password }: ResetPasswordInput,
+  req: Request,
+) {
   const passwordHash = await hashPassword(password);
-  await withTransaction(async (session) => {
+  const changed = await withTransaction(async (session) => {
     const record = await UserTokenModel.findOneAndDelete(activeToken(token, 'reset_password'), {
       session,
     });
@@ -179,7 +207,10 @@ export async function resetPassword({ token, password }: ResetPasswordInput) {
     if (!user) throw invalidToken();
     await UserTokenModel.deleteMany({ userId: user._id }, { session });
     await SessionModel.deleteMany({ userId: user._id }, { session });
+    await recordAccountEvent(user._id, 'password_reset', req, session);
+    return user;
   });
+  notifyOwner(ctx, changed, 'Your password was reset.');
 }
 
 export async function describeSession(

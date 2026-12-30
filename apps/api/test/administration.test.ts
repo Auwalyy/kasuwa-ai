@@ -40,7 +40,10 @@ afterEach(() => {
 async function staff(role: PlatformRole, email = `${role}@kasuwa.example`): Promise<Client> {
   await signUp(email, `The ${role}`);
   await UserModel.updateOne({ email }, { platformRole: role });
-  return signIn(email);
+  const client = await signIn(email);
+  // `two-factor.test.ts` goes through the real setup.
+  await UserModel.updateOne({ email }, { twoFactorAt: new Date() });
+  return client;
 }
 async function setup() {
   const admin = await staff('admin');

@@ -9,6 +9,7 @@ export const ERROR_CODES = [
   'INVALID_CREDENTIALS',
   'EMAIL_NOT_VERIFIED',
   'ACCOUNT_DISABLED',
+  'TWO_FACTOR_REQUIRED',
   'INVALID_TOKEN',
   'CSRF_FAILED',
   'ORIGIN_NOT_ALLOWED',
@@ -55,6 +56,7 @@ export interface UserDto {
   emailVerified: boolean;
   /** Set for people who work for KASUWA AI. */
   platformRole: PlatformRole | null;
+  twoFactor: boolean;
   createdAt: string;
 }
 
@@ -72,6 +74,10 @@ export interface BusinessDto {
   onboardingCompletedAt: string | null;
   /** Until then, the support of KASUWA AI may see technical details. */
   supportAccessUntil: string | null;
+  /** When everything will be deleted, if an owner asked for it. */
+  deletionAt: string | null;
+  /** Messages are deleted after this many months. Null keeps them. */
+  messageMonths: number | null;
   createdAt: string;
 }
 

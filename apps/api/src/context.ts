@@ -8,6 +8,7 @@ import type { BillingAccount } from './modules/billing/account.js';
 import type { Payments } from './modules/payments/payments.js';
 import type { WhatsApp } from './modules/whatsapp/whatsapp.js';
 import type { Mailer } from './services/mailer.js';
+import type { SecretBox } from './utils/secret-box.js';
 import type { Realtime } from './services/realtime.js';
 
 /** Process-wide dependencies, created once in server.ts and replaced with fakes in tests. */
@@ -24,5 +25,7 @@ export interface AppContext {
   payments: Payments | null;
   /** The account that receives the money for subscriptions. Null while there is none. */
   billing: BillingAccount | null;
+  /** For what people need to sign in. Null without an encryption key. */
+  accountSecrets: SecretBox | null;
   realtime: Realtime;
 }

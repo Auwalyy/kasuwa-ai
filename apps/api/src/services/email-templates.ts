@@ -64,6 +64,51 @@ export const passwordResetEmail = (origin: string, to: string, name: string, tok
       'This link expires in 1 hour. If you did not ask for it, ignore this email and your password stays the same.',
   });
 
+export const securityEmail = (origin: string, to: string, name: string, text: string) =>
+  render({
+    to,
+    subject: 'A change to your KASUWA AI account',
+    paragraphs: [`Hello ${name},`, text],
+    action: { label: 'Reset password', url: `${origin}/forgot-password` },
+    footer: 'If this was you, no action is needed. If not, reset your password now.',
+  });
+
+export const businessDeletionEmail = (
+  origin: string,
+  to: string,
+  name: string,
+  business: { _id: { toString(): string }; name: string },
+  actor: string,
+  /** Null if the deletion was cancelled. */
+  when: string | null,
+) =>
+  render({
+    to,
+    subject: when ? `${business.name} will be deleted` : `${business.name} stays`,
+    paragraphs: [
+      `Hello ${name},`,
+      when
+        ? `${actor} asked us to delete ${business.name} with all its customers, conversations and orders. This happens on ${when} and cannot be undone after that.`
+        : `${actor} cancelled the deletion of ${business.name}. Nothing was deleted.`,
+    ],
+    action: {
+      label: 'Open Settings',
+      url: `${origin}/dashboard/${business._id.toString()}/settings`,
+    },
+    footer: when
+      ? 'Any owner can stop this in Settings until then. You can also download the data there.'
+      : 'You receive this email because you own this business.',
+  });
+
+export const accountDeletedEmail = (origin: string, to: string, name: string) =>
+  render({
+    to,
+    subject: 'Your KASUWA AI account was deleted',
+    paragraphs: [`Hello ${name},`, 'Your account was deleted, as you asked.'],
+    action: { label: 'KASUWA AI', url: origin },
+    footer: 'This is the last email that you receive from us.',
+  });
+
 export const invitationEmail = (
   origin: string,
   to: string,

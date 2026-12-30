@@ -53,7 +53,26 @@ export const registerSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
 });
-export const loginSchema = z.object({ email: emailSchema, password: existingPassword });
+/** Six digits of an authenticator app, or a recovery code. */
+const codeSchema = z.string().trim().min(6, 'Enter the code').max(40);
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: existingPassword,
+  /** Asked for only after the password was right. */
+  code: codeSchema.optional(),
+});
+/** Reports look back 6 months at most, so less would change them. */
+export const MESSAGE_MONTHS = [6, 12, 24, 36] as const;
+export const retentionSchema = z.object({ months: z.literal(MESSAGE_MONTHS).nullable() });
+export const passwordOnlySchema = z.object({ password: existingPassword });
+export const enableTwoFactorSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{3} ?\d{3}$/, 'Enter the 6 digits from the app')
+    .transform((c) => c.replace(' ', '')),
+});
+export const disableTwoFactorSchema = z.object({ password: existingPassword, code: codeSchema });
 export const emailOnlySchema = z.object({ email: emailSchema });
 export const verifyEmailSchema = z.object({ token: tokenSchema, password: existingPassword });
 export const resetPasswordSchema = z.object({ token: tokenSchema, password: passwordSchema });

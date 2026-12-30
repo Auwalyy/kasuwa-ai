@@ -117,6 +117,13 @@ export class ApiRouter {
       const { user, signedInAt } = await this.authenticate(input.req);
       // Everyone else gets the same answer as for an address that does not exist.
       if (!user.platformRole) throw notFound();
+      if (!user.twoFactorAt) {
+        throw new AppError(
+          403,
+          'TWO_FACTOR_REQUIRED',
+          'Turn on two-step sign-in to open the administration',
+        );
+      }
       if (role === 'admin' && user.platformRole !== 'admin') throw forbidden();
       if (Date.now() - signedInAt.getTime() > PLATFORM_SESSION) {
         throw forbidden('Sign out and in again to open the administration');

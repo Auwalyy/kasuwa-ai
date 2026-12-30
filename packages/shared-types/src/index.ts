@@ -11,3 +11,4 @@ export * from './automations.js';
 export * from './reports.js';
 export * from './billing.js';
 export * from './platform.js';
+export * from './account.js';

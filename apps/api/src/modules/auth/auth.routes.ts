@@ -72,7 +72,7 @@ export function authRoutes(api: ApiRouter, ctx: AppContext) {
     '/auth/login',
     { summary: 'Sign in', body: loginSchema, before: passwordChecks },
     async ({ body, req, res }) => {
-      const result = await auth.login(body, req);
+      const result = await auth.login(ctx, body, req);
       setSessionCookie(ctx.env, res, result.sessionToken);
       return auth.describeSession(ctx, result);
     },
@@ -100,7 +100,7 @@ export function authRoutes(api: ApiRouter, ctx: AppContext) {
       message: 'Password changed. Sign in with your new password.',
       before: tokens,
     },
-    ({ body }) => auth.resetPassword(body),
+    ({ body, req }) => auth.resetPassword(ctx, body, req),
   );
 
   api.user(

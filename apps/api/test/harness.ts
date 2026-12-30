@@ -1,5 +1,5 @@
 import type { BusinessRole, CustomerDto, ProductDto, SessionStateDto } from '@kasuwa/shared-types';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import mongoose from 'mongoose';
 import supertest from 'supertest';
 import { afterAll, beforeAll, beforeEach, inject } from 'vitest';
@@ -12,7 +12,7 @@ import type { AppContext } from '../src/context.js';
 import { connectDatabase, disconnectDatabase } from '../src/database/connection.js';
 import { BackgroundTasks } from '../src/services/background-tasks.js';
 import type { EmailMessage, Mailer } from '../src/services/mailer.js';
-
+import { SecretBox } from '../src/utils/secret-box.js';
 import { fakeEmbedder } from './fake-embedder.js';
 
 export const WEB_ORIGIN = 'http://localhost:3000';
@@ -94,6 +94,7 @@ export const ctx: AppContext = {
   whatsapp: null,
   payments: null,
   billing: null,
+  accountSecrets: new SecretBox(randomBytes(32).toString('base64')),
   realtime: { conversationChanged: (_business, id) => void changes.push(id.toString()) },
 };
 export const app = createApp(ctx);

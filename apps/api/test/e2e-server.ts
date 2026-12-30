@@ -120,6 +120,7 @@ const ctx = {
     webhookSecret: null,
     mode: 'test',
   },
+  accountSecrets: whatsapp.secrets,
   realtime,
   logger,
   background: new BackgroundTasks(logger),

@@ -17,9 +17,11 @@ import { sweepFollowUps } from './modules/follow-ups/follow-up.service.js';
 import { sweepKnowledge } from './modules/knowledge/processing.js';
 import { sweepPayments } from './modules/payments/confirm.js';
 import { createPayments } from './modules/payments/payments.js';
+import { sweepPrivacy } from './modules/privacy/deletion.js';
 import { WhatsAppAdapter, createWhatsApp } from './modules/whatsapp/whatsapp.js';
 import { BackgroundTasks } from './services/background-tasks.js';
 import { createMailer } from './services/mailer.js';
+import { SecretBox } from './utils/secret-box.js';
 import { SocketRealtime } from './services/realtime.js';
 
 // Cloud Run sends SIGKILL 10 seconds after SIGTERM.
@@ -50,6 +52,7 @@ const ctx: AppContext = {
   billing: createBillingAccount(env),
   ai: createAiProviders(env),
   embedder: createEmbedder(env),
+  accountSecrets: env.ENCRYPTION_KEY ? new SecretBox(env.ENCRYPTION_KEY) : null,
   realtime,
 };
 const app = createApp(ctx);
@@ -73,7 +76,10 @@ const sweep = setInterval(() => {
   background.run('sweep automations', () => sweepAutomations(ctx));
   background.run('sweep invoices', () => sweepInvoices(ctx));
 }, SWEEP_INTERVAL_MS);
-const remind = () => background.run('sweep reminders', () => sweepReminders(ctx));
+const remind = () => {
+  background.run('sweep reminders', () => sweepReminders(ctx));
+  background.run('sweep privacy', () => sweepPrivacy(ctx));
+};
 const reminders = setInterval(remind, REMINDER_INTERVAL_MS);
 remind();
 

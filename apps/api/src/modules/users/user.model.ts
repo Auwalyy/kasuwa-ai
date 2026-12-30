@@ -9,6 +9,13 @@ const userSchema = new Schema(
     passwordHash: { type: String, required: true, select: false },
     emailVerifiedAt: { type: Date, default: null },
     disabledAt: { type: Date, default: null },
+    /** Since when a code is needed to sign in. Until then, the secret only waits for its first code. */
+    twoFactorAt: { type: Date, default: null },
+    /** Encrypted, see `SecretBox`. */
+    twoFactorSecret: { type: String, default: null, select: false },
+    /** Time step of the latest accepted code, so that none works twice. */
+    twoFactorStep: { type: Number, default: 0 },
+    recoveryHashes: { type: [String], default: [], select: false },
     /** Works for KASUWA AI. Only `scripts/platform-access.ts` on the server can set this. */
     platformRole: { type: String, enum: [...PLATFORM_ROLES, null], default: null },
   },

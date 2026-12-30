@@ -18,8 +18,10 @@ export const RateLimitModel = model('RateLimit', rateLimitSchema);
 
 /** Fixed-window counters in MongoDB, so limits hold across several API instances. */
 class MongoRateLimitStore implements Store {
-  private windowMs = 60_000;
-  constructor(readonly prefix: string) {}
+  constructor(
+    readonly prefix: string,
+    private windowMs = 60_000,
+  ) {}
 
   init(options: Options) {
     this.windowMs = options.windowMs;
@@ -56,6 +58,15 @@ class MongoRateLimitStore implements Store {
   async resetKey(key: string) {
     await RateLimitModel.deleteOne({ _id: this.window(key).id });
   }
+}
+
+/** For limits that depend on something only a service knows, such as whose code was wrong. */
+export function attemptCounter(name: string, windowMinutes: number) {
+  const store = new MongoRateLimitStore(name, windowMinutes * 60_000);
+  return {
+    count: async (key: string) => (await store.increment(key)).totalHits,
+    reset: (key: string) => store.resetKey(key),
+  };
 }
 
 const reject: RequestHandler = () => {

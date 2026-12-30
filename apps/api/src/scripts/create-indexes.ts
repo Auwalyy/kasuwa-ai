@@ -1,6 +1,7 @@
 /** Release step: brings old data up to date and creates missing indexes. Run before deploying. */
 import mongoose from 'mongoose';
 import '../middleware/rate-limit.js';
+import '../modules/account/account-event.model.js';
 import '../modules/agents/agent.model.js';
 import '../modules/audit/audit.model.js';
 import '../modules/auth/session.model.js';
