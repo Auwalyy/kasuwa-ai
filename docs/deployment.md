@@ -21,7 +21,8 @@ For AI agents, set at least one provider key as a secret. With Gemini, use a pro
 `GEMINI_PAID_TIER=true`. Also set a spending limit at the provider: `AI_MONTHLY_BUDGET_USD` applies per business, and
 answers already in progress can exceed it slightly.
 
-For WhatsApp and online payments, set `ENCRYPTION_KEY` (32 random bytes in base64) as a secret and keep a safe copy. If it is lost, every
+For two-step sign-in, WhatsApp and online payments, set `ENCRYPTION_KEY` (32 random bytes in base64) as a secret and keep a safe copy. If it is lost, people need their
+recovery codes to sign in, and every
 business has to connect WhatsApp and its payment accounts again. Meta, Paystack and Flutterwave reach the API through the web app, so `WEB_ORIGIN` must pass
 `/api/v1/webhooks/` on with its body unchanged. See [WhatsApp](whatsapp.md) and
 [online payments](payments.md).

@@ -12,6 +12,11 @@
 - **Emailed links** carry their token in the URL fragment, which is never sent to servers.
 - **Limits** on sign-in, email sending, token use, invitations and request size.
 - **Roles:** admins cannot grant or manage roles at or above their own. A business always keeps an owner.
+- **Two-step sign-in** with an authenticator app (TOTP) and ten recovery codes. Each code works once. After 10 wrong ones, the
+  account accepts none for up to an hour, and only someone with the password can cause that. The secret is encrypted. A
+  password reset does not turn it off.
+- **Sign-in activity:** people see sign-ins, failures and changes of the last 180 days, and get an email about changes.
+- **Data:** exports and deletions need the password again. See [personal data](privacy.md).
 - **Live connections** need a signed ticket and the right origin, and carry no message content.
 - **Logs** leave out bodies, cookies and tokens. Clients get a request ID instead of error details.
 
@@ -83,8 +88,7 @@
 
 - Scripts are allowed inline by the content security policy, because Next.js static pages need it.
 - IP-based limits depend on `TRUST_PROXY_HOPS`. See [deployment](deployment.md).
-- Sign-ins and password changes are not in an audit log.
-- No multi-factor authentication, also not for staff, who should get it first. No check against leaked passwords.
-- No data export, account deletion or retention workflow, and no privacy notice. These are needed for
-  the Nigeria Data Protection Act and require legal review before real customer data is processed.
+- Two-step sign-in is required for staff only. There is no check against leaked passwords.
+- A sign-in that began in the same moment in which two-step sign-in is turned on can stay open.
+- No privacy notice, no terms, and no legal review. See [personal data](privacy.md).
 - No independent security review has taken place.

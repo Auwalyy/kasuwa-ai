@@ -440,7 +440,7 @@ export async function listInvoices({
   return toPage(rows, limit, (i) => ({
     ...toInvoiceDto(i),
     businessId: i.businessId.toString(),
-    businessName: names.get(i.businessId.toString()) ?? '',
+    businessName: names.get(i.businessId.toString()) ?? `${i.businessName ?? 'Unknown'} (deleted)`,
     reference: i.reference,
     receivedAmount: i.receivedAmount ?? null,
   }));

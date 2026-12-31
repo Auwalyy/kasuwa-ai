@@ -28,6 +28,7 @@ import { followUpRoutes } from './modules/follow-ups/follow-up.routes.js';
 import { paymentRoutes } from './modules/payments/payment.routes.js';
 import { paymentWebhooks } from './modules/payments/webhook.routes.js';
 import { platformRoutes } from './modules/platform/platform.routes.js';
+import { privacyRoutes } from './modules/privacy/privacy.routes.js';
 import { productRoutes } from './modules/products/product.routes.js';
 import { reportRoutes } from './modules/reports/report.routes.js';
 import { taskRoutes } from './modules/tasks/task.routes.js';
@@ -102,6 +103,7 @@ export function createApp(ctx: AppContext): Express {
   reportRoutes(api);
   notificationRoutes(api);
   billingRoutes(api, ctx);
+  privacyRoutes(api, ctx);
   platformRoutes(api, ctx);
   // The document is public, and the administration is nobody else's concern.
   const openApi = buildOpenApi(api.docs.filter((d) => !d.path.startsWith('/platform/')));

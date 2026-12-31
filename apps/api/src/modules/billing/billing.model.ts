@@ -74,6 +74,8 @@ const invoiceSchema = new Schema(
     until: { type: Date, default: null },
     paidAt: { type: Date, default: null },
     createdByName: { type: String, required: true },
+    /** Set when the business is deleted. */
+    businessName: { type: String, default: null },
     checks: { type: Number, default: 0 },
     nextCheckAt: { type: Date, default: null },
   },

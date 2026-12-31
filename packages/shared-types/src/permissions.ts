@@ -60,12 +60,14 @@ export const PERMISSIONS = [
   'payments:connect',
   /** See and choose the plan of the business, and pay for it. */
   'billing:manage',
+  /** Take all data along, delete old messages or the whole business. For owners only. */
+  'business:close',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
 const ROLE_PERMISSIONS: Record<BusinessRole, readonly Permission[]> = {
   owner: PERMISSIONS,
-  admin: PERMISSIONS.filter((p) => p !== 'payments:connect'),
+  admin: PERMISSIONS.filter((p) => p !== 'payments:connect' && p !== 'business:close'),
   manager: [
     'business:read',
     'team:read',

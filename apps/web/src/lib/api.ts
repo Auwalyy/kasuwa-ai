@@ -18,6 +18,9 @@ export const setCsrfToken = (token: string | null) => {
   csrfToken = token;
 };
 
+export const csrfHeader = (): Record<string, string> =>
+  csrfToken ? { 'X-CSRF-Token': csrfToken } : {};
+
 type Method = 'GET' | 'POST' | 'PATCH' | 'DELETE';
 
 export async function api<T = null>(method: Method, path: string, body?: unknown): Promise<T> {
@@ -32,7 +35,7 @@ export async function api<T = null>(method: Method, path: string, body?: unknown
         ...(body !== undefined && {
           'Content-Type': isFile ? 'application/octet-stream' : 'application/json',
         }),
-        ...(method !== 'GET' && csrfToken && { 'X-CSRF-Token': csrfToken }),
+        ...(method !== 'GET' && csrfHeader()),
       },
       ...(body !== undefined && { body: isFile ? body : JSON.stringify(body) }),
     });

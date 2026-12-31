@@ -1,5 +1,6 @@
 import type { WhatsAppConnectionDto } from '@kasuwa/shared-types';
 import type { ConnectWhatsAppInput } from '@kasuwa/validators';
+import type { Types } from 'mongoose';
 import { z } from 'zod';
 import type { AppContext } from '../../context.js';
 import { isDuplicateKeyError, withTransaction } from '../../database/connection.js';
@@ -228,6 +229,18 @@ export async function disconnect(
     WhatsAppConnectionModel.findOneAndDelete({ businessId: tenant.businessId }, { session }).lean(),
   );
   // The credentials are gone already, so nothing arrives any more, whatever Meta answers.
+  ctx.background.run('unsubscribe from WhatsApp', () =>
+    whatsapp.graph.call('DELETE', `${connection.wabaId}/subscribed_apps`, {
+      token: reveal(whatsapp, connection, 'accessToken'),
+    }),
+  );
+}
+
+/** For a business that is deleted. It must not fail because Meta cannot be reached. */
+export async function unsubscribe(ctx: AppContext, businessId: Types.ObjectId): Promise<void> {
+  const connection = await WhatsAppConnectionModel.findOneAndDelete({ businessId }).lean();
+  const { whatsapp } = ctx;
+  if (!connection || !whatsapp) return;
   ctx.background.run('unsubscribe from WhatsApp', () =>
     whatsapp.graph.call('DELETE', `${connection.wabaId}/subscribed_apps`, {
       token: reveal(whatsapp, connection, 'accessToken'),

@@ -101,6 +101,39 @@ export async function changeMemberRole(
   });
 }
 
+/** For someone who deletes their account. No business may be left without an owner. */
+export async function leaveAllBusinesses(user: UserDocument, session: ClientSession) {
+  // crossTenant: only the memberships of this person.
+  const memberships = await MembershipModel.find({ userId: user._id }, null, {
+    session,
+    crossTenant: true,
+  }).lean();
+  for (const { _id, businessId, role } of memberships) {
+    await lockMemberships(businessId, session);
+    if (role === 'owner') {
+      const owners = await MembershipModel.countDocuments({ businessId, role }, { session });
+      if (owners <= 1) {
+        const business = await BusinessModel.findById(businessId, 'name', { session }).lean();
+        throw new AppError(
+          409,
+          'LAST_OWNER',
+          `You are the only owner of ${business?.name ?? 'a business'}. Make someone else an owner, or delete the business and wait until it is gone.`,
+        );
+      }
+    }
+    await MembershipModel.deleteOne({ businessId, _id }, { session });
+    await unassignConversations(businessId, user._id, session);
+    await recordAudit(session, {
+      businessId,
+      actor: user,
+      action: 'member.left',
+      targetType: 'membership',
+      targetId: _id,
+      metadata: { userId: user._id.toString(), role },
+    });
+  }
+}
+
 /** Members may always remove themselves, except the last owner. */
 export async function removeMember(
   tenant: TenantContext,

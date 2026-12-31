@@ -18,11 +18,19 @@ const businessSchema = new Schema(
     suspendedReason: { type: String, default: null },
     /** Until then, the support of KASUWA AI may see technical details. Set by the business. */
     supportAccessUntil: { type: Date, default: null },
+    /** An owner asked for the deletion. `sweepPrivacy` does it at this time. */
+    deletionAt: { type: Date, default: null },
+    messageMonths: { type: Number, default: null },
     lastOrderNumber: { type: Number, default: 0 },
     /** Incremented by every membership change so that concurrent changes conflict and retry. */
     membershipVersion: { type: Number, default: 0 },
   },
   { timestamps: true },
+);
+// For the sweep that deletes.
+businessSchema.index(
+  { deletionAt: 1 },
+  { partialFilterExpression: { deletionAt: { $type: 'date' } } },
 );
 
 export type Business = InferSchemaType<typeof businessSchema>;

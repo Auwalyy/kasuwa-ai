@@ -1,3 +1,5 @@
+import { saveFile } from './download';
+
 /** Parses CSV text, including quoted fields, into one object per row, keyed by header. */
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [[]];
@@ -37,10 +39,5 @@ export const toCsv = (rows: string[][]) => rows.map((row) => row.map(cell).join(
 
 export function downloadCsv(filename: string, csv: string) {
   // The byte order mark makes Excel read the file as UTF-8.
-  const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+  saveFile(filename, new Blob(['\uFEFF', csv], { type: 'text/csv' }));
 }

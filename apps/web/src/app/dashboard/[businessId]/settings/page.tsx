@@ -1,10 +1,14 @@
 'use client';
 
+import { ActivityPanel } from '@/components/account/activity';
+import { MyDataPanel } from '@/components/account/my-data';
+import { TwoFactorPanel } from '@/components/account/two-factor';
 import {
   PasswordPanel,
   ProfilePanel,
   SessionsPanel,
 } from '@/components/dashboard/account-settings';
+import { BusinessDataPanel } from '@/components/dashboard/business-data';
 import { useBusiness } from '@/components/dashboard/business-context';
 import { BusinessForm } from '@/components/dashboard/business-form';
 import { SupportAccessPanel } from '@/components/dashboard/support-access';
@@ -34,9 +38,13 @@ export default function SettingsPage() {
         )}
       </Panel>
       {can('business:update') && <SupportAccessPanel />}
+      {can('business:close') && <BusinessDataPanel />}
       <ProfilePanel name={session.user.name} />
       <PasswordPanel />
+      <TwoFactorPanel />
       <SessionsPanel />
+      <ActivityPanel />
+      <MyDataPanel />
     </div>
   );
 }

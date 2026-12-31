@@ -4,6 +4,7 @@ import type { SessionStateDto } from '@kasuwa/shared-types';
 import Link from 'next/link';
 import { notFound, usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
+import { TwoFactorPanel } from '@/components/account/two-factor';
 import { StaffContext } from '@/components/admin/parts';
 import { SessionGate } from '@/components/dashboard/session-gate';
 import { cn } from '@/lib/utils';
@@ -55,7 +56,17 @@ function Area({ user, children }: { user: SessionStateDto['user']; children: Rea
           </ul>
         </nav>
       </header>
-      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-8">{children}</main>
+      <main className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-8">
+        {user.twoFactor ? (
+          children
+        ) : (
+          <TwoFactorPanel>
+            <p className="text-sm">
+              The administration reaches all businesses, so it opens only with two-step sign-in.
+            </p>
+          </TwoFactorPanel>
+        )}
+      </main>
     </StaffContext>
   );
 }

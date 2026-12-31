@@ -11,8 +11,14 @@ Access is given on the server only. There is no way to do it in the app, so a st
    `node apps/api/dist/scripts/platform-access.js person@example.com admin` with the production variables set.
 3. The person signs in again. `support` instead of `admin` gives read access, and `none` takes access away.
 
-Staff have to sign in again after 12 hours. **There is no two-factor sign-in yet.** Use a long, unique password, and keep the
-number of admins small.
+Staff have to sign in again after 12 hours. The first visit asks them to set up two-step sign-in with an app on their
+phone. Without it, the area stays closed. This needs `ENCRYPTION_KEY` on the server. Keep the number of admins small.
+
+## Someone lost their phone
+
+A recovery code replaces it once. If those are lost as well, make sure that it is really this person, for example in a call to a
+number you already know. Then run the same command with `reset-two-factor` instead of a role. It works for staff and for
+businesses, signs the person out everywhere, and is recorded.
 
 ## What each role can do
 

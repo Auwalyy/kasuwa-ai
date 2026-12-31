@@ -23,6 +23,7 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
+import { DeletionBanner } from '@/components/dashboard/business-data';
 import { BillingBanner } from '@/components/billing/billing-banner';
 import { Logo } from '@/components/layout/logo';
 import { Button } from '@/components/ui/button';
@@ -169,6 +170,7 @@ export function DashboardShell({ session, current, children }: Props) {
       </div>
 
       <main className="mx-auto w-full max-w-5xl min-w-0 px-4 py-8 sm:px-8">
+        <DeletionBanner />
         <BillingBanner />
         {children}
       </main>

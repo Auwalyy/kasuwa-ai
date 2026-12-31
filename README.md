@@ -49,7 +49,8 @@ the keys in `.env` and costs a few US cents per model.
 - `packages/validators`: Zod schemas used by both apps
 - `docs`: [architecture](docs/architecture.md), [security](docs/security.md),
   [deployment](docs/deployment.md), [WhatsApp](docs/whatsapp.md),
-  [online payments](docs/payments.md), [billing](docs/billing.md), [administration](docs/administration.md)
+  [online payments](docs/payments.md), [billing](docs/billing.md), [administration](docs/administration.md),
+  [personal data](docs/privacy.md)
 - Market: [validation](docs/product-validation.md), [research](docs/market-research.md),
   [competitors](docs/competitor-analysis.md), [interview guide](docs/customer-interview-guide.md),
   [pilot](docs/pilot-programme.md)

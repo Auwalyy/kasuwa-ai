@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { codeAt, currentStep } from '../apps/api/src/utils/totp.js';
 import { PASSWORD, openPage, register, uniqueEmail, watchForErrors } from './helpers.js';
 
 const fits = async (page: Page) =>
@@ -93,6 +94,14 @@ test('staff help a business, and the owner sees it', async ({ page, browser }, i
   await register(staff, 'Musa Staff', staffEmail);
   await staff.request.get(`http://localhost:4101/staff/${encodeURIComponent(staffEmail)}`);
   await staff.goto('/admin');
+  await expect(staff.getByText(/opens only with two-step sign-in/)).toBeVisible();
+  await staff.getByRole('button', { name: 'Set up' }).click();
+  await staff.getByRole('dialog').getByLabel('Your password').fill(PASSWORD);
+  await staff.getByRole('dialog').getByRole('button', { name: 'Set up' }).click();
+  const key = (await staff.getByTestId('two-factor-key').innerText()).replaceAll(' ', '');
+  await staff.getByLabel(/^2\. Enter the 6 digits/).fill(codeAt(key, currentStep()));
+  await staff.getByRole('button', { name: 'Turn on' }).click();
+  await staff.getByRole('button', { name: 'I have saved them' }).click();
   await expect(staff.getByRole('heading', { name: 'Overview' })).toBeVisible();
   await expect(staff.getByText('Knowledge search')).toBeVisible();
   await shot('overview');

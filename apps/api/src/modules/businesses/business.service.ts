@@ -28,6 +28,8 @@ export const toBusinessDto = (b: Business & { _id: Types.ObjectId }): BusinessDt
   timezone: b.timezone,
   onboardingCompletedAt: b.onboardingCompletedAt?.toISOString() ?? null,
   supportAccessUntil: b.supportAccessUntil?.toISOString() ?? null,
+  deletionAt: b.deletionAt?.toISOString() ?? null,
+  messageMonths: b.messageMonths ?? null,
   createdAt: b.createdAt.toISOString(),
 });
 

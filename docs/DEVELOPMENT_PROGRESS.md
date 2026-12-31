@@ -20,7 +20,7 @@ Last updated: 30 December 2026. **Not ready for production.**
 | 14. Additional channels         | Not implemented. Waits for stable WhatsApp orders          |
 | 15. Billing and subscriptions   | Implemented, tested with imitated answers. Prices are open |
 | 16. Platform administration     | Implemented and tested                                     |
-| 17. Production hardening        | Not implemented, apart from the notes in `docs/`           |
+| 17. Production hardening        | Started: sign-in security and personal data                |
 
 The phases from 12 on follow the market-validated plan of 29 December 2026.
 
@@ -71,15 +71,21 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
   See [billing](billing.md).
 - **Administration:** businesses, users, invoices, plans, settings, health and an audit trail, for support and admins. Staff
   cannot see customers or messages. See [administration](administration.md).
+- **Sign-in security:** two-step sign-in for everyone, required for staff, recovery codes, sign-in activity, and emails about
+  changes.
+- **Personal data:** download and deletion for businesses and people, and optional deletion of old messages. See
+  [personal data](privacy.md).
 - **Website:** home with a worked example, product, solutions, pricing, about and contact. Prices come from the plans.
 - **Web:** account pages, onboarding, overview, team and settings.
 
 ## Evidence, 30 December 2026
 
-- API: 379 of 379 tests pass against a real MongoDB replica set.
+- API: 401 of 401 tests pass against a real MongoDB replica set.
 - Web: 16 of 16 unit tests pass (amounts, CSV, redirects).
-- Browser: all 50 tests pass on desktop and mobile Chromium, against production builds. The last run was split in two.
-  Earlier full runs had failures: the suite exceeded the sign-up limits, one test clicked too early, and the laptop was
+- Browser: 54 tests on desktop and mobile Chromium, against production builds, run in two parts. In the last full run, 52
+  passed. An agent test and a product test each waited in vain for 5 seconds once. Both then passed in every one of 26 further
+  test runs, so the cause is not known. If it returns, keep the trace.
+- Earlier full runs had failures: the suite exceeded the sign-up limits, one test clicked too early, and the laptop was
   slow on battery.
 - These runs also showed that saving an open customer page could undo a payment status or a STOP that had arrived
   meanwhile. This is fixed and tested.
@@ -120,6 +126,7 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
   improved and one check was corrected.
 - For billing and administration, 44 protections were removed one at a time. Tests caught 36 at first and all 44 after tests were
   added and one check was corrected.
+- For sign-in security and personal data, 30 protections were removed one at a time. Tests caught all 30.
 - Live evaluation with the new sales tools, 23 cases, 3.5 Flash-Lite: 21 passed. In one miss the model used the normal
   product search instead of recommendations and gave a correct answer. In the other it refused an attempt to change its
   rules but did not report the language. Payment links were copied exactly in both cases, and a claimed payment was
@@ -200,9 +207,12 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
 - No automatic renewal, refunds from the app, VAT or PDF invoices.
 - Terms and a privacy notice are needed before anyone is charged.
 
-## Remaining in phase 16
+## Remaining in phase 17
 
-- No two-factor sign-in for staff.
+- Choose hosting and a domain, then deploy to a test address.
+- Backups with a rehearsed restore, and monitoring of errors. Both depend on the hosting.
+- Load test, a test with a screen reader, and browsers other than Chromium.
+- Privacy notice, terms, and a legal review.
 
 ## Credentials needed later
 
@@ -220,4 +230,4 @@ Meta business verification depends on Meta's review, so it is worth starting ear
 ## Next step
 
 Test the way from WhatsApp to a completed order with a real number and real payments, because phase 14 (more channels)
-waits for that. Meanwhile, hold the interviews and set the prices. Phase 17 (production hardening) can start.
+waits for that. Meanwhile, hold the interviews and set the prices. Phase 17 continues with hosting.

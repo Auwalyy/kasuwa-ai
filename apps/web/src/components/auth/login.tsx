@@ -17,6 +17,7 @@ export function LoginForm({ next }: { next: string }) {
   const router = useRouter();
   const session = useSessionActions();
   const [unverified, setUnverified] = useState<string | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
   const form = useForm<LoginInput>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: '', password: '' },
@@ -31,6 +32,10 @@ export function LoginForm({ next }: { next: string }) {
     } catch (error) {
       if (error instanceof ApiError && error.code === 'EMAIL_NOT_VERIFIED') {
         setUnverified(values.email);
+      }
+      if (error instanceof ApiError && error.code === 'TWO_FACTOR_REQUIRED') {
+        setNeedsCode(true);
+        return;
       }
       showApiError(form, error);
     }
@@ -61,6 +66,16 @@ export function LoginForm({ next }: { next: string }) {
           error={errors.password?.message}
           {...form.register('password')}
         />
+        {needsCode && (
+          <TextField
+            label="Code from your authenticator app"
+            hint="You lost your phone? Enter a recovery code instead."
+            autoComplete="one-time-code"
+            autoFocus
+            error={errors.code?.message}
+            {...form.register('code')}
+          />
+        )}
       </AuthForm>
       <div className="mt-5 space-y-4">
         {unverified && <ResendVerification email={unverified} />}
