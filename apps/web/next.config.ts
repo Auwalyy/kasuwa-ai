@@ -3,9 +3,16 @@ import { fileURLToPath } from 'node:url';
 
 const isDev = process.env.NODE_ENV !== 'production';
 // Read at build time: rewrites are compiled into the build output.
-const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
-
-const realtimeUrl = process.env.NEXT_PUBLIC_REALTIME_URL ?? 'http://localhost:4000';
+function addressOf(name: 'API_URL' | 'NEXT_PUBLIC_REALTIME_URL'): string {
+  const value = process.env[name];
+  // Without this, a deployed website would look for the API on the visitor's own computer.
+  if (process.env.VERCEL && !value?.startsWith('https://')) {
+    throw new Error(`Set ${name} to the https:// address of the API, then deploy again`);
+  }
+  return new URL(value ?? 'http://localhost:4000').origin;
+}
+const apiUrl = addressOf('API_URL');
+const realtimeUrl = addressOf('NEXT_PUBLIC_REALTIME_URL');
 
 const csp = [
   "default-src 'self'",

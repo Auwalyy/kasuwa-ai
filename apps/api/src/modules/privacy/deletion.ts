@@ -97,7 +97,7 @@ export async function setRetention(
 }
 
 /** All collections of businesses, also those that are added later. */
-const tenantModels = () =>
+export const tenantModels = () =>
   Object.values(mongoose.models).filter((m) => m.schema.path('businessId') !== undefined);
 
 /** Can stop at any point and be repeated, because the business itself goes last. */

@@ -1,11 +1,17 @@
 'use client';
 
 import type { Page } from '@kasuwa/shared-types';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 
 /** Loads a list endpoint page by page. Empty filters are left out of the request. */
-export function useList<T>(queryKey: string[], path: string, filters: Record<string, string> = {}) {
+export function useList<T>(
+  queryKey: string[],
+  path: string,
+  filters: Record<string, string> = {},
+  /** Shows the old rows until the new ones arrive. For rows with dialogs, which would close. */
+  keepRows = false,
+) {
   const query = useInfiniteQuery({
     queryKey: [...queryKey, filters],
     queryFn: ({ pageParam }) => {
@@ -13,6 +19,7 @@ export function useList<T>(queryKey: string[], path: string, filters: Record<str
       if (pageParam) params.set('cursor', pageParam);
       return api<Page<T>>('GET', `${path}?${params}`);
     },
+    ...(keepRows && { placeholderData: keepPreviousData }),
     initialPageParam: '',
     getNextPageParam: (page) => page.nextCursor,
   });

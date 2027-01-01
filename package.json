@@ -17,6 +17,7 @@
     "build:web": "npm run build -w @kasuwa/web",
     "build": "npm run build:packages && npm run build:api && npm run build:web",
     "dev:db": "npm run dev:db -w @kasuwa/api",
+    "seed": "npm run -s seed -w @kasuwa/api --",
     "dev:api": "npm run dev -w @kasuwa/api",
     "dev:web": "npm run dev -w @kasuwa/web",
     "platform:access": "npm run -s platform:access -w @kasuwa/api --",

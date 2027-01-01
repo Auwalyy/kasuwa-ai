@@ -1,6 +1,6 @@
 # Development progress
 
-Last updated: 30 December 2026. **Not ready for production.**
+Last updated: 1 January 2027. **Not ready for production.**
 
 | Phase                           | Status                                                     |
 | ------------------------------- | ---------------------------------------------------------- |
@@ -77,6 +77,20 @@ The phases from 12 on follow the market-validated plan of 29 December 2026.
   [personal data](privacy.md).
 - **Website:** home with a worked example, product, solutions, pricing, about and contact. Prices come from the plans.
 - **Web:** account pages, onboarding, overview, team and settings.
+
+## Evidence, 1 January 2027
+
+- `npm run seed` adds a made-up shop, see the README. Six tests check that its stock, payments, orders and dates add up, that
+  a reset touches nothing else, and that no demo customer can be reached.
+- API: 407 of 407 tests pass.
+- The API ran with MongoDB Atlas 8.0 and the made-up shop. All 13 pages of the workspace opened without an error. A wrong
+  password and a foreign business were refused, a repeated order was made once, and a payment and a simulated message
+  were stored. Gemini prepared the documents and answered a delivery question from them.
+- On a phone hotspot, each request to Atlas took 0.2 to 1.9 seconds, mostly about 0.75, so pages took 7 to 17 seconds (with the
+  development web server). Queries took under a millisecond in the database itself. Measure again on the real hosting,
+  which should be in the same region as the database.
+- The slow network showed a bug: in the administration, search results that arrived late closed an open dialog. This is fixed,
+  and the browser test now delays the results on purpose.
 
 ## Evidence, 30 December 2026
 

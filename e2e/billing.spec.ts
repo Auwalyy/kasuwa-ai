@@ -152,10 +152,17 @@ test('staff help a business, and the owner sees it', async ({ page, browser }, i
     page.getByText(`${name} is suspended at the moment.`, { exact: false }),
   ).toBeVisible();
 
+  // Results that arrive late must not close a dialog that was opened meanwhile.
+  await staff.route(/platform\/users\?.*search=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    await route.continue();
+  });
   await staff.goto('/admin/users');
   await staff.getByLabel(/^Search by name/).fill(ownerEmail);
   const person = staff.getByRole('listitem').filter({ hasText: ownerEmail });
+  const results = staff.waitForResponse(/platform\/users\?.*search=/);
   await person.getByRole('button', { name: 'Disable' }).click();
+  await results;
   await staff.getByRole('dialog').getByLabel('Reason').fill('Reported for fraud');
   await staff.getByRole('dialog').getByRole('button', { name: 'Disable' }).click();
   await expect(person.getByText('Disabled', { exact: true })).toBeVisible();

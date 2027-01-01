@@ -1,0 +1,41 @@
+# The API on Render. See docs/deployment.md. Values marked `sync: false` are entered in the dashboard.
+services:
+  - type: web
+    name: kasuwa-api
+    runtime: node
+    # The same region as the database. It cannot be changed later.
+    region: frankfurt
+    # Not free: free services sleep, which stops background work, and they cannot send email by SMTP.
+    plan: starter
+    # Live updates reach the clients of one instance only.
+    numInstances: 1
+    branch: main
+    # Development tools are needed for the build, and NODE_ENV=production would leave them out.
+    buildCommand: npm ci --include=dev && npm run build:packages && npm run build:api
+    preDeployCommand: npm run db:indexes -w @kasuwa/api
+    # Without npm in between, so that the process gets the signal to stop and can finish its work.
+    startCommand: node apps/api/dist/server.js
+    healthCheckPath: /ready
+    envVars:
+      - key: NODE_VERSION
+        value: 26.8.2
+      - key: NODE_ENV
+        value: production
+      # Provisional: Vercel and two proxies of Render. Check it after the first deployment.
+      - key: TRUST_PROXY_HOPS
+        value: 3
+      - key: MONGODB_URI
+        sync: false
+      - key: WEB_ORIGIN
+        sync: false
+      - key: EMAIL_PROVIDER
+        value: smtp
+      - key: EMAIL_FROM
+        sync: false
+      - key: SMTP_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      # 32 random bytes in base64, as needed. Keep a safe copy.
+      - key: ENCRYPTION_KEY
+        generateValue: true

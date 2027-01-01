@@ -24,10 +24,12 @@ export function AdminList<T extends { id: string }>({
 }: Props<T>) {
   const [search, setSearch] = useState('');
   const applied = useDebounced(search);
-  const list = useList<T>(['platform', resource], `/platform/${resource}`, {
-    ...filters,
-    search: applied,
-  });
+  const list = useList<T>(
+    ['platform', resource],
+    `/platform/${resource}`,
+    { ...filters, search: applied },
+    true,
+  );
   return (
     <div className="space-y-4">
       {searchLabel && (

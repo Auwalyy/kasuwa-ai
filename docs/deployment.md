@@ -2,7 +2,30 @@
 
 Nothing has been deployed yet. These steps follow from the code and are untested on real hosting.
 
-## API
+## Website on Vercel, API on Render
+
+`render.yaml` and `apps/web/vercel.json` hold the settings. Use a database of its own, such as `kasuwa_prod`, never the
+development database with its demo accounts.
+
+1. **Email:** get an SMTP account, and its address as `smtps://user:password@host:465`. Special characters in the
+   user name or password have to be URL-encoded.
+2. **Atlas:** create a database user that can only read and write `kasuwa_prod`. Look up the region of the cluster.
+3. **Render:** if the region is not Frankfurt, first change `region` in `render.yaml`. Then choose New, Blueprint, and
+   this repository. Enter `MONGODB_URI` (ending in `/kasuwa_prod`), `EMAIL_FROM`, `SMTP_URL`, and for now
+   `https://example.com` as `WEB_ORIGIN`.
+4. **Atlas again:** allow the outbound addresses that Render shows for the service under Connect, Outbound. The first
+   deployment fails until this is done. Then deploy again and open `/ready` at the address of the service.
+5. **Vercel:** import the repository with `apps/web` as Root Directory. Set `API_URL` and `NEXT_PUBLIC_REALTIME_URL`,
+   both to the address of the Render service, and deploy.
+6. **Render:** change `WEB_ORIGIN` to the address of the website. Only this address can sign in, so preview deployments
+   of Vercel cannot.
+7. Copy `ENCRYPTION_KEY` from Render to a safe place.
+8. Register, and compare the address under Settings with your own, see Client addresses below.
+
+Add AI keys later. The API does not start with a Gemini key unless `GEMINI_PAID_TIER=true`.
+Vercel allows commercial use only on a paid plan.
+
+## API on any host
 
 1. Create a MongoDB Atlas cluster (a replica set by default) and a database user limited to one database.
 2. Set the variables from `.env.example`. In production the API refuses to start unless `WEB_ORIGIN`
@@ -37,6 +60,8 @@ limit who can read them. The API's own log hides the token.
 
 Build with `API_URL` set to the API's address. It is compiled into the build, so changing it needs a
 new build.
+
+On Vercel, a build without these addresses fails on purpose.
 
 Set `NEXT_PUBLIC_REALTIME_URL` in the same way, to the public HTTPS address of the API. It is also added to
 the content security policy.

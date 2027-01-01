@@ -22,6 +22,14 @@ npm run dev:api          # terminal 2
 npm run dev:web          # terminal 3, then open http://localhost:3000
 ```
 
+`npm run seed` adds a made-up fashion shop to the database in `.env`: 14 customers, 49 orders, chats, payments and
+stock. It prints the three sign-in addresses and a new password. `npm run seed -- --reset` makes the shop new, with a
+new password. Other data stays as it is. It refuses to run with `NODE_ENV=production`.
+
+To use MongoDB Atlas instead of `npm run dev:db`, set `MONGODB_URI`, with a database name such as `/kasuwa_dev` after
+the host. If the API reports `querySrv`, the network cannot look up `mongodb+srv://` addresses. Use the `mongodb://`
+address with the three hosts instead. Atlas shows it under Connect, Drivers, for an older driver version.
+
 Emails are printed in the API terminal. Copy the confirmation link from there after registering.
 To try the inbox, open it and use **Simulate a customer**. This exists in development only.
 For AI agents, add an AI key to `.env` and restart the API.
