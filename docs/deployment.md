@@ -25,13 +25,24 @@ development database with its demo accounts.
 Add AI keys later. The API does not start with a Gemini key unless `GEMINI_PAID_TIER=true`.
 Vercel allows commercial use only on a paid plan.
 
+### Testing on Render's free plan
+
+Only for trying it out. The service sleeps after 15 minutes without visitors, and then no automations, follow-ups or
+AI replies run. Create it as a Web Service by hand, because `render.yaml` asks for the paid plan.
+
+- The ports 25, 465 and 587 are blocked. Use an email provider that also accepts port 2525:
+  `smtp://user:password@host:2525?requireTLS=true`. Gmail does not.
+- There is no Pre-Deploy Command, so the Start Command does that work:
+  `npm run db:indexes -w @kasuwa/api && exec node apps/api/dist/server.js`
+
 ## API on any host
 
 1. Create a MongoDB Atlas cluster (a replica set by default) and a database user limited to one database.
 2. Set the variables from `.env.example`. In production the API refuses to start unless `WEB_ORIGIN`
    uses HTTPS and `EMAIL_PROVIDER=smtp`. Keep `SESSION_SECRET`, `MONGODB_URI` and `SMTP_URL` in a
    secret manager.
-3. Build with `npm ci && npm run build:packages && npm run build:api`.
+3. Build with `npm ci && npm run build:packages && npm run build:api`. The API build does not check types, to fit on
+   small servers. Run `npm run typecheck` before each push.
 4. Make a backup, then run `npm run db:indexes -w @kasuwa/api` before each release. It brings the data of earlier versions
    up to date, creates the indexes and adds missing plans. It never changes a plan that exists. Neither happens automatically in production, and uniqueness rules depend on
    the indexes. Stop the old version first if a release changes orders or payments.

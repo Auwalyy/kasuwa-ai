@@ -1,5 +1,14 @@
 {
+  // Only translates our own files, so that it fits on a server with 512 MB. Checking types takes ten
+  // times as much memory. `npm run typecheck` does that, and has to pass before a push.
   "extends": "./tsconfig.json",
-  "compilerOptions": { "noEmit": false, "rootDir": "src", "outDir": "dist" },
+  "compilerOptions": {
+    "noEmit": false,
+    "rootDir": "src",
+    "outDir": "dist",
+    "noCheck": true,
+    "noResolve": true,
+    "types": []
+  },
   "include": ["src"]
 }
